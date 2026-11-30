@@ -2,14 +2,16 @@
 	import {
 		ArrowUpRight,
 		BookOpen,
-		Building2,
 		ChevronLeft,
 		ChevronRight,
+		Compass,
 		KeyRound,
-		Maximize2,
-		Network
+		Layers,
+		Network,
+		ShieldCheck,
+		Trophy
 	} from '@lucide/svelte';
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { countUp, reveal } from '#lib/actions/motion.ts';
 	import Footer from '#lib/components/footer.svelte';
 	import ditLogo from '#lib/assets/DIT Logo.svg';
@@ -18,47 +20,294 @@
 
 	const researchReport = narrativeReports.find(({ section }) => section === '/research');
 
-	const frameworkCards = [
+	const prefersReducedMotion = () =>
+		typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+	const frameworkPillars = [
 		{
-			icon: Building2,
+			num: '01',
 			title: 'Layered Administration',
-			description:
-				'Dual oversight via OVPRED (macro resources & capacity building) and the Department of IT (discipline-specific paths).'
+			detail:
+				'Dual oversight via OVPRED for macro resources and capacity building alongside the Department of IT for discipline-specific tracks.'
 		},
 		{
-			icon: Maximize2,
+			num: '02',
 			title: 'Inclusive Output Value',
-			description:
-				'Values both peer-reviewed publications and practice-oriented creative works, including deployable software and community solutions.'
+			detail:
+				'Recognizes peer-reviewed publications and practice-driven creative works, including deployable software and community systems.'
 		},
 		{
-			icon: Network,
+			num: '03',
 			title: 'Domain Coverage',
-			description:
-				'Tailors research paths directly into discipline-specific domains including information systems development, data analytics, cybersecurity, software engineering, and educational technology.'
+			detail:
+				'Maps research into information systems, data analytics, cybersecurity, software engineering, and educational technology.'
 		}
 	];
 
 	const incentiveTracks = [
 		{
 			title: 'High-Impact Research Incentivization',
-			placeholder:
-				'Placeholder details for publication incentives, faculty mentoring, and indexed research targets.'
+			detail:
+				'Targets refereed dissemination in ACM, IEEE, and indexed proceedings while building co-authorship across senior and junior BSIT faculty.'
 		},
 		{
 			title: 'Undergraduate Competition Deployment',
-			placeholder:
-				'Placeholder details for student research competitions, prototype reviews, and coach assignments.'
+			detail:
+				'Advances student-led research to international fora and applied showcases—from WCSE 2025 in Jeju Island to WURI-ranked disaster systems.'
 		},
 		{
 			title: 'Capstone Commercialization & Standardization',
-			placeholder:
-				'Placeholder details for capstone packaging, deployment readiness, and documentation standards.'
+			detail:
+				'Moves capstones, action research, and institutional systems like OWBQMS into active classroom, agency, and community deployment.'
 		},
 		{
 			title: 'Joint Global Research Linkages',
-			placeholder:
-				'Placeholder details for partner institutions, collaborative research tracks, and exchange outputs.'
+			detail:
+				'Aligns CCIS tracks with PDP 2023–2028, DOST HNRDA 2022–2028, and CHED SDG-Based RDI priorities across international venues.'
+		}
+	];
+
+	const agendaThemes = [
+		{
+			code: '01',
+			area: 'Educational Technology and Innovation',
+			pupTheme: 'Poverty Reduction, Peace and Security',
+			scope:
+				'Digital learning platforms, instructional systems, automated assessment, and academic integrity in teaching and learning.',
+			frameworks: ['PDP 2023–2028', 'CHED SDG RDI'],
+			sdgs: ['SDG 4', 'SDG 8']
+		},
+		{
+			code: '02',
+			area: 'Soft Infrastructure',
+			pupTheme: 'Accelerating Infrastructure Development through S&T',
+			scope:
+				'Information systems, software architectures, databases, network services, and operational platforms.',
+			frameworks: ['PDP 2023–2028', 'DOST HNRDA 2022–2028'],
+			sdgs: ['SDG 9', 'SDG 11']
+		},
+		{
+			code: '03',
+			area: 'Business Processing and Outsourcing',
+			pupTheme: 'Competitive Industry and Entrepreneurship',
+			scope:
+				'Workflow automation, decision support, data management, and enterprise productivity systems.',
+			frameworks: ['PDP 2023–2028', 'DOST HNRDA 2022–2028'],
+			sdgs: ['SDG 8', 'SDG 9']
+		},
+		{
+			code: '04',
+			area: 'Communication and Society',
+			pupTheme: 'Social and Cultural Development',
+			scope:
+				'Digital communication, language technologies, human-computer interaction, and public information access.',
+			frameworks: ['PDP 2023–2028', 'CHED SDG RDI'],
+			sdgs: ['SDG 4', 'SDG 17']
+		},
+		{
+			code: '05',
+			area: 'Green Technology',
+			pupTheme: 'Environmental Conservation, Protection & Rehabilitation',
+			scope:
+				'Environmental monitoring, resource efficiency, waste management, and climate-resilient computing.',
+			frameworks: ['PDP 2023–2028', 'DOST HNRDA 2022–2028'],
+			sdgs: ['SDG 11', 'SDG 12', 'SDG 13']
+		}
+	];
+
+	const stakeholderStages = [
+		'Review & approval',
+		'Propose topics',
+		'Conduct research',
+		'National priorities',
+		'Needs & partnerships'
+	];
+
+	const stakeholderRows = [
+		{
+			role: 'Administrators',
+			active: [true, false, false, false, false]
+		},
+		{
+			role: 'Faculty Members',
+			active: [false, true, true, false, false]
+		},
+		{
+			role: 'Students',
+			active: [false, false, true, false, false]
+		},
+		{
+			role: 'Gov’t Agencies (DOST, CHED, NEDA)',
+			active: [false, false, false, true, false]
+		},
+		{
+			role: 'Alumni, Parents & Industry',
+			active: [false, true, false, false, true]
+		}
+	];
+
+	const orderStages = [
+		{ step: 'I', label: 'Protocol Submission' },
+		{ step: 'II', label: 'Technical Evaluation' },
+		{ step: 'III', label: 'Ethical Clearance' }
+	];
+
+	/* ── Scroll-linked pinned agenda stage ── */
+	let agendaIndex = $state(0);
+	const activeTheme = $derived(agendaThemes[agendaIndex]);
+	let shownThemeCode = $state(Number(agendaThemes[0].code));
+
+	function agendaChapters(node) {
+		let frame = 0;
+		const update = () => {
+			frame = 0;
+			const middle = window.innerHeight / 2;
+			let idx = 0;
+			[...node.children].forEach((chapter, i) => {
+				if (chapter.getBoundingClientRect().top <= middle) idx = i;
+			});
+			agendaIndex = idx;
+		};
+		const schedule = () => {
+			if (!frame) frame = requestAnimationFrame(update);
+		};
+		update();
+		window.addEventListener('scroll', schedule, { passive: true });
+		window.addEventListener('resize', schedule);
+		return {
+			destroy() {
+				cancelAnimationFrame(frame);
+				window.removeEventListener('scroll', schedule);
+				window.removeEventListener('resize', schedule);
+			}
+		};
+	}
+
+	$effect(() => {
+		const target = Number(activeTheme.code);
+		const from = untrack(() => shownThemeCode);
+		if (prefersReducedMotion() || from === target) {
+			shownThemeCode = target;
+			return;
+		}
+		const start = performance.now();
+		let frame = requestAnimationFrame(function step(now) {
+			const t = Math.min(1, (now - start) / 550);
+			shownThemeCode = Math.round(from + (target - from) * (1 - Math.pow(1 - t, 3)));
+			if (t < 1) frame = requestAnimationFrame(step);
+		});
+		return () => cancelAnimationFrame(frame);
+	});
+
+	function scrollToAgenda(code) {
+		document.getElementById(`agenda-${code}`)?.scrollIntoView({
+			behavior: prefersReducedMotion() ? 'instant' : 'smooth',
+			block: 'center'
+		});
+	}
+
+	const ongoingProjects = [
+		{
+			title:
+				'The Evolution and Evaluation of Offline and Web-Based Quiz Management Systems: A Comprehensive Review and Quality Framework',
+			area: 'EdTech & Innovation',
+			quarter: 'Q4 2027',
+			date: 'Dec 15, 2027',
+			leads: 'Domingo, Mayor, Sagum, Santos, Violeta'
+		},
+		{
+			title:
+				'Examination Management System with Test Data Bank and Test Administration Using LAN',
+			area: 'EdTech & Innovation',
+			quarter: 'Q2 2027',
+			date: 'Jun 18, 2027',
+			leads: 'Amata, Bedis Jr., Miclat, Usero'
+		},
+		{
+			title:
+				'Mitigating Academic Dishonesty in Offline Quiz Management Systems: An Evaluation of an Automated Violation Tracking System',
+			area: 'EdTech & Innovation',
+			quarter: 'Q2 2027',
+			date: 'Apr 23, 2027',
+			leads: 'Domingo, Santos'
+		},
+		{
+			title: 'Automatic Essay Checker for Online Quiz Management System',
+			area: 'EdTech & Innovation',
+			quarter: 'Q2 2027',
+			date: 'May 28, 2027',
+			leads: 'Sagum'
+		},
+		{
+			title:
+				'A Resilient Hybrid Architecture for Automated Code Evaluation in Offline and Web-Based Quiz Management Systems',
+			area: 'Soft Infrastructure',
+			quarter: 'Q3 2027',
+			date: 'Jul 10, 2027',
+			leads: 'Mayor'
+		},
+		{
+			title:
+				'A Comprehensive Analysis of BERT, NAÏVE BAYES, and Support Vector Machine Algorithms for Document Classification System',
+			area: 'Soft Infrastructure',
+			quarter: 'Q3 2027',
+			date: 'Aug 20, 2027',
+			leads: 'Sagum'
+		},
+		{
+			title:
+				'Leadership and Quality Culture in the Wake of QMS: A Case Study of the Polytechnic University of the Philippines',
+			area: 'BPO & Systems',
+			quarter: 'Q1 2027',
+			date: 'Mar 26, 2027',
+			leads: 'Reyes'
+		},
+		{
+			title:
+				'QMS and the Stakeholder Experience: Assessing Satisfaction, Engagement, and Empowerment at the Polytechnic University of the Philippines',
+			area: 'BPO & Systems',
+			quarter: 'Q4 2027',
+			date: 'Oct 15, 2027',
+			leads: 'Sagum'
+		}
+	];
+
+	const areaBreakdown = [
+		{ name: 'Educational Technology & Innovation', count: 4, share: 100, peak: true },
+		{ name: 'Soft Infrastructure', count: 2, share: 50, peak: false },
+		{ name: 'Business Processing & Outsourcing', count: 2, share: 50, peak: false },
+		{ name: 'Communication & Society', count: 0, share: 0, peak: false },
+		{ name: 'Green Technology', count: 0, share: 0, peak: false }
+	];
+
+	const q2027Breakdown = [
+		{ q: 'Q1', count: 1, height: 33 },
+		{ q: 'Q2', count: 3, height: 100 },
+		{ q: 'Q3', count: 2, height: 67 },
+		{ q: 'Q4', count: 2, height: 67 }
+	];
+
+	const recognitionHighlights = [
+		{
+			metric: '#65',
+			title: 'RESBAC & FLOODDETECTWAZE (I-DRIM)',
+			note: 'WURI 2025 global ranking · Cooperative & disaster resilience',
+			detail:
+				'Ranked 65th globally in Research Representative Project—pairing BSIT’s RESBAC and BSCS’s FloodDetectWaze with cooperative e-commerce and Palayan crop-loss forecasting.'
+		},
+		{
+			metric: '2025',
+			title: 'OWBQMS PHASE 2 DEPLOYMENT',
+			note: 'Classroom assessment, AI grading & code checker',
+			detail:
+				'Rebuilt by BSIT Batch 2023 web programmer Angel Saavedra with automated violation tracking, AI essay scoring, and a code checker set for January 2027.'
+		},
+		{
+			metric: 'WCSE',
+			title: 'STUDENT & FACULTY RESEARCH AWARDS',
+			note: 'Jeju 2025 presenters, ICCCM 2023 & ICHESMET 2022',
+			detail:
+				'BSIT student presenters in Jeju Island (BERT document classification, BERT/DistilBERT risk classification, 1D-CNN job tier classification), ICCCM 2023 Best Presentation, and ICHESMET 2022 2nd Place Best Paper.'
 		}
 	];
 
@@ -100,8 +349,6 @@
 	const indexedTotal = indexationByYear.reduce((sum, entry) => sum + entry.count, 0);
 	const indexedPeak = Math.max(...indexationByYear.map((entry) => entry.count));
 
-	/* Research-by-year spines: each year is a card-style spine whose height
-	   follows that year's total output. */
 	const researchYears = facultyResearchByYear.map((entry) => ({
 		...entry,
 		total: entry.presentations + entry.publications
@@ -116,7 +363,6 @@
 		{ presentations: 0, publications: 0 }
 	);
 
-	/** @param {string} status */
 	const recordTone = (status) => {
 		const value = status.toLowerCase();
 		if (value.includes('published') || value.includes('indexed')) return 'published';
@@ -124,7 +370,6 @@
 		return 'pending';
 	};
 
-	/* Newest research first. */
 	const facultyRepository = facultyResearch.map((researcher) => ({
 		...researcher,
 		records: [...researcher.records]
@@ -136,26 +381,28 @@
 	}));
 
 	let activeIncentiveIndex = $state(incentiveTracks.length - 1);
+	let selectedArea = $state('ALL');
 	let activeFacultyIndex = $state(0);
-	/** @type {HTMLDivElement | null} */
 	let facultyStripEl = $state(null);
 
-	/** @param {number} index */
+	const visibleProjects = $derived(
+		selectedArea === 'ALL'
+			? ongoingProjects
+			: ongoingProjects.filter((project) => project.area === selectedArea)
+	);
+
 	const toggleFacultyCard = (index) => {
-		if (activeFacultyIndex === index) return; // one panel always stays open
+		if (activeFacultyIndex === index) return;
 		activeFacultyIndex = index;
 		focusFacultyPanel(index);
 	};
 
-	/** @param {number} direction */
 	const stepFaculty = (direction) => {
 		const total = facultyResearch.length;
 		activeFacultyIndex = (activeFacultyIndex + direction + total) % total;
 		focusFacultyPanel(activeFacultyIndex);
 	};
 
-	/** Only the strip scrolls; the page never moves. No auto-scroll on first load.
-	 *  @param {number} index */
 	const focusFacultyPanel = async (index) => {
 		await tick();
 		const strip = facultyStripEl;
@@ -163,9 +410,8 @@
 		const panel = strip.querySelector(`[data-faculty-index="${index}"]`);
 		if (!(panel instanceof HTMLElement)) return;
 
-		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const reducedMotion = prefersReducedMotion();
 		const vertical = getComputedStyle(strip).flexDirection === 'column';
-		/** @param {ScrollBehavior} behavior */
 		const align = (behavior) => {
 			const card = panel.getBoundingClientRect();
 			const viewport = strip.getBoundingClientRect();
@@ -196,18 +442,13 @@
 		await Promise.allSettled(resizing.map((animation) => animation.finished));
 		if (activeFacultyIndex === index) align('smooth');
 	};
-
-	/** @param {number} index */
-	const selectIncentiveTrack = (index) => {
-		activeIncentiveIndex = index;
-	};
 </script>
 
 <svelte:head>
 	<title>Research | DIT-PUP</title>
 	<meta
 		name="description"
-		content="Explore DIT-PUP research policies, productivity metrics, publication indexation, and the faculty research repository."
+		content="Explore DIT-PUP research policies, agenda alignment, ongoing 2027 projects, productivity metrics, publication indexation, and the faculty research repository."
 	/>
 </svelte:head>
 
@@ -219,6 +460,7 @@
 		</div>
 	</section>
 
+	<!-- ══ 1. Policy & Tracks ══ -->
 	<section class="content_section policy_section" id="policy">
 		<header class="section_header reveal_surface" use:reveal>
 			<BookOpen size={26} strokeWidth={1.5} class="section_icon maroon" />
@@ -226,58 +468,182 @@
 		</header>
 		<hr class="section_divider" />
 
-		<div class="framework_shell">
-			<div class="framework_cards_row">
-				{#each frameworkCards as card (card.title)}
-					{@const Icon = card.icon}
-					<div class="framework_card reveal_surface" use:reveal>
-						<Icon size={220} strokeWidth={1.1} class="framework_bg_icon" aria-hidden="true" />
-						<h3>{card.title}</h3>
-						<p>{card.description}</p>
-					</div>
+		<ol class="pillar_strip" use:reveal>
+			{#each frameworkPillars as pillar, i (pillar.num)}
+				<li class="pillar_item" style:--d={i}>
+					<span class="pillar_num" aria-hidden="true">{pillar.num}</span>
+					<h3>{pillar.title}</h3>
+					<p>{pillar.detail}</p>
+				</li>
+			{/each}
+		</ol>
+
+		<div class="framework_detail_split reveal_surface" use:reveal={{ threshold: 0.2 }}>
+			<nav class="incentive_nav" aria-label="Research development priority tracks">
+				{#each incentiveTracks as track, index (track.title)}
+					<button
+						class="incentive_row"
+						type="button"
+						class:is_active={activeIncentiveIndex === index}
+						aria-current={activeIncentiveIndex === index ? 'true' : undefined}
+						onclick={() => (activeIncentiveIndex = index)}
+					>
+						<span>{track.title}</span>
+						<ChevronRight size={22} strokeWidth={2.5} aria-hidden="true" />
+					</button>
 				{/each}
-			</div>
+			</nav>
 
-			<div class="framework_detail_split">
-				<nav class="incentive_nav" aria-label="Research development priority tracks">
-					{#each incentiveTracks as track, index (track.title)}
-						<button
-							class="incentive_row"
-							type="button"
-							class:is_active={activeIncentiveIndex === index}
-							aria-current={activeIncentiveIndex === index ? 'true' : undefined}
-							onclick={() => selectIncentiveTrack(index)}
-						>
-							<span>{track.title}</span>
-							<ChevronRight size={24} strokeWidth={2.6} aria-hidden="true" />
-						</button>
-					{/each}
-				</nav>
-
-				<div class="incentive_detail" aria-live="polite">
-					<img src={ditLogo} alt="" class="incentive_detail_logo" aria-hidden="true" />
-					<div class="incentive_detail_text">
-						<h3>{incentiveTracks[activeIncentiveIndex].title}</h3>
-						<p>{incentiveTracks[activeIncentiveIndex].placeholder}</p>
-					</div>
+			<div class="incentive_detail" aria-live="polite">
+				<img src={ditLogo} alt="" class="incentive_detail_logo" aria-hidden="true" />
+				<div class="incentive_detail_text">
+					<h3>{incentiveTracks[activeIncentiveIndex].title}</h3>
+					<p>{incentiveTracks[activeIncentiveIndex].detail}</p>
 				</div>
 			</div>
 		</div>
 
 		{#if researchReport}
-			<a
-				class="narrative_link report-button"
-				href={researchReport.href}
-				target="_blank"
-				rel="external noopener noreferrer"
-			>
-				<span>View Narrative Report</span>
-				<ArrowUpRight size={19} aria-hidden="true" />
-				<span class="visually_hidden">(opens in a new tab)</span>
-			</a>
+			<div class="reveal_surface" use:reveal>
+				<a
+					class="narrative_link report-button"
+					href={researchReport.href}
+					target="_blank"
+					rel="external noopener noreferrer"
+				>
+					<span>View Narrative Report</span>
+					<ArrowUpRight size={19} aria-hidden="true" />
+					<span class="visually_hidden">(opens in a new tab)</span>
+				</a>
+			</div>
 		{/if}
 	</section>
 
+	<!-- ══ 2. Agenda & Governance: scroll-pinned stage + stakeholder cycle ══ -->
+	<section class="content_section agenda_section" id="agenda">
+		<header class="section_header reveal_surface" use:reveal>
+			<Compass size={26} strokeWidth={1.5} class="section_icon maroon" />
+			<h2 class="t_eyebrow">Agenda Alignment &amp; Governance</h2>
+		</header>
+		<hr class="section_divider" />
+
+		<div class="agenda_story reveal_surface" use:reveal={{ threshold: 0.1 }}>
+			<div class="agenda_stage">
+				<div class="agenda_readout" aria-hidden="true">
+					<p class="agenda_big_num">{String(shownThemeCode).padStart(2, '0')}</p>
+					<p class="agenda_big_sub">of 05 CCIS research tracks</p>
+				</div>
+
+				<ol class="agenda_ladder" style:--active={agendaIndex} style:--count={agendaThemes.length}>
+					<span class="ladder_bar" aria-hidden="true"></span>
+					{#each agendaThemes as theme, i (theme.code)}
+						<li>
+							<button
+								type="button"
+								class:current={i === agendaIndex}
+								aria-current={i === agendaIndex ? 'step' : undefined}
+								onclick={() => scrollToAgenda(theme.code)}
+							>
+								<span class="ladder_code">{theme.code}</span>
+								<span class="ladder_name">{theme.area}</span>
+								<span class="ladder_sdg">{theme.sdgs[0]}</span>
+							</button>
+						</li>
+					{/each}
+				</ol>
+			</div>
+
+			<ol class="agenda_chapters" use:agendaChapters>
+				{#each agendaThemes as theme, i (theme.code)}
+					<li
+						class="agenda_chapter"
+						class:active={i === agendaIndex}
+						id="agenda-{theme.code}"
+					>
+						<p class="chapter_eyebrow">
+							Theme {theme.code} · {theme.frameworks.join(' · ')}
+						</p>
+						<h3 class="chapter_title">{theme.area}</h3>
+						<p class="chapter_pup">{theme.pupTheme}</p>
+						<p class="chapter_scope">{theme.scope}</p>
+						<ul class="chapter_sdg_list" aria-label="Aligned Sustainable Development Goals">
+							{#each theme.sdgs as sdg (sdg)}
+								<li>{sdg}</li>
+							{/each}
+						</ul>
+					</li>
+				{/each}
+			</ol>
+		</div>
+
+		<!-- Governance: structured stakeholder matrix + ethics order -->
+		<div class="governance_hub reveal_surface" use:reveal={{ threshold: 0.2 }}>
+			<div class="cycle_board">
+				<h3 class="sub_heading">Stakeholder Cycle</h3>
+
+				<div class="cycle_table_wrap">
+					<table class="cycle_table">
+						<thead>
+							<tr>
+								<th scope="col" class="cycle_th_role">Role</th>
+								{#each stakeholderStages as stage (stage)}
+									<th scope="col" class="cycle_th_stage">{stage}</th>
+								{/each}
+							</tr>
+						</thead>
+						<tbody>
+							{#each stakeholderRows as row, rIdx (row.role)}
+								<tr style:--r={rIdx}>
+									<th scope="row" class="cycle_td_role">{row.role}</th>
+									{#each row.active as lit, sIdx (sIdx)}
+										<td
+											class="cycle_td_cell"
+											class:is_active={lit}
+											aria-label="{row.role} — {stakeholderStages[sIdx]}: {lit ? 'Active' : 'None'}"
+										>
+											{#if lit}
+												<span class="cycle_node" style:--s={sIdx}></span>
+											{:else}
+												<span class="cycle_empty" aria-hidden="true"></span>
+											{/if}
+										</td>
+									{/each}
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			</div>
+
+			<aside class="order_sheet" aria-label="Research Ethics Order">
+				<div class="order_top">
+					<span class="order_tag">EXECUTIVE ORDER NO. 08 · S. 2025</span>
+					<ShieldCheck size={20} strokeWidth={1.75} class="order_icon" aria-hidden="true" />
+				</div>
+
+				<div class="order_heading_block">
+					<p class="order_mandate">MANDATORY ETHICS &amp; REVIEW DIRECTIVE</p>
+					<h3>UREC &amp; CLREC / CMREC</h3>
+				</div>
+
+				<p class="order_body">
+					All research protocols must complete formal submission, technical evaluation, and ethical
+					clearance prior to execution.
+				</p>
+
+				<ol class="order_steps">
+					{#each orderStages as stage}
+						<li>
+							<span class="order_roman">{stage.step}</span>
+							<span>{stage.label}</span>
+						</li>
+					{/each}
+				</ol>
+			</aside>
+		</div>
+	</section>
+
+	<!-- ══ 3. Productivity & Indexation ══ -->
 	<section class="content_section productivity_section" id="productivity">
 		<header class="section_header reveal_surface" use:reveal>
 			<KeyRound size={26} strokeWidth={1.5} class="section_icon maroon" />
@@ -311,7 +677,7 @@
 				{/each}
 			</dl>
 
-			<section class="feature_indexation" aria-labelledby="indexation-title">
+			<section class="feature_indexation reveal_surface" aria-labelledby="indexation-title" use:reveal={{ threshold: 0.25 }}>
 				<div class="indexation_summary">
 					<h4 id="indexation-title">Indexed articles by year</h4>
 					<p>
@@ -337,6 +703,107 @@
 		</article>
 	</section>
 
+	<!-- ══ 4. Ongoing Projects & Impact: telemetry + timeline cadence + global recognition ══ -->
+	<section class="content_section pipeline_section" id="ongoing-projects">
+		<header class="section_header reveal_surface" use:reveal>
+			<Layers size={26} strokeWidth={1.5} class="section_icon maroon" />
+			<h2 class="t_eyebrow">Ongoing Projects &amp; Impact</h2>
+		</header>
+		<hr class="section_divider" />
+
+		<div class="telemetry_band" use:reveal={{ threshold: 0.2 }}>
+			<div class="telemetry_hero">
+				<span class="telemetry_giant" aria-hidden="true">08</span>
+				<div class="telemetry_meta">
+					<h3 class="sub_heading">Active 2027 Research Pipeline</h3>
+					<p>
+						<strong>10 researchers</strong> driving <strong>8 studies</strong> across EdTech, Soft
+						Infrastructure, and BPO systems.
+					</p>
+				</div>
+			</div>
+
+			<div class="telemetry_visuals">
+				<div class="domain_spectrum">
+					<span class="mini_label">Domain Distribution</span>
+					<ul class="spectrum_list">
+						{#each areaBreakdown as row, i (row.name)}
+							<li class="spectrum_item" style:--w="{row.share}%" style:--d={i}>
+								<div class="spectrum_head">
+									<span>{row.name}</span>
+									<strong class="spectrum_num">{row.count}</strong>
+								</div>
+								<div class="spectrum_rail">
+									<span class="spectrum_fill" class:is_peak={row.peak}></span>
+								</div>
+							</li>
+						{/each}
+					</ul>
+				</div>
+
+				<div class="quarter_cadence">
+					<span class="mini_label">2027 Quarterly Cadence</span>
+					<ol class="cadence_track">
+						{#each q2027Breakdown as item, qi (item.q)}
+							<li class="cadence_stop" class:is_peak={item.count === 3} style:--d={qi}>
+								<span class="cadence_count">{item.count}</span>
+								<div class="cadence_well" aria-hidden="true">
+									<span class="cadence_fill" style:--h="{item.height}%"></span>
+								</div>
+								<span class="cadence_q">{item.q}</span>
+							</li>
+						{/each}
+					</ol>
+				</div>
+			</div>
+		</div>
+
+		<div class="filter_strip reveal_surface" role="group" aria-label="Filter ongoing projects" use:reveal>
+			{#each ['ALL', 'EdTech & Innovation', 'Soft Infrastructure', 'BPO & Systems'] as chip (chip)}
+				<button
+					type="button"
+					class="chip_btn"
+					class:active={selectedArea === chip}
+					onclick={() => (selectedArea = chip)}
+				>
+					{chip === 'ALL' ? 'All (8)' : chip}
+				</button>
+			{/each}
+		</div>
+
+		<ol class="project_list">
+			{#each visibleProjects as proj, i (proj.title)}
+				<li class="project_row reveal_row" use:reveal style:--d={i}>
+					<span class="proj_idx" aria-hidden="true">0{i + 1}</span>
+					<div class="proj_main">
+						<h4>{proj.title}</h4>
+						<p class="proj_leads">{proj.leads}</p>
+					</div>
+					<div class="proj_meta">
+						<span class="proj_area">{proj.area}</span>
+						<time>{proj.date}</time>
+					</div>
+				</li>
+			{/each}
+		</ol>
+
+		<div class="impact_ledger reveal_surface" use:reveal={{ threshold: 0.2 }}>
+			<h3 class="sub_heading">Global Recognition &amp; Deployment</h3>
+
+			<dl class="recognition_ledger" use:reveal={{ threshold: 0.25 }}>
+				{#each recognitionHighlights as item, index (item.metric)}
+					<div class="recognition_stat" style:--rec-index={index}>
+						<dt class="recognition_title">{item.title}</dt>
+						<dd class="recognition_metric">{item.metric}</dd>
+						<dd class="recognition_note">{item.note}</dd>
+						<dd class="recognition_detail">{item.detail}</dd>
+					</div>
+				{/each}
+			</dl>
+		</div>
+	</section>
+
+	<!-- ══ 5. Faculty Repository & Spines ══ -->
 	<section class="content_section faculty_section" id="published-research">
 		<header class="section_header reveal_surface" use:reveal>
 			<Network size={26} strokeWidth={1.5} class="section_icon maroon" />
@@ -344,10 +811,7 @@
 		</header>
 		<hr class="section_divider" />
 
-		<div class="faculty_controls">
-			<span class="faculty_counter" aria-live="polite">
-				{activeFacultyIndex + 1} / {facultyResearch.length}
-			</span>
+		<div class="faculty_controls reveal_surface" use:reveal>
 			<button
 				class="faculty_nav_button"
 				type="button"
@@ -366,7 +830,7 @@
 			</button>
 		</div>
 
-		<div class="faculty_repository" bind:this={facultyStripEl}>
+		<div class="faculty_repository reveal_surface" bind:this={facultyStripEl} use:reveal={{ threshold: 0.15 }}>
 			{#each facultyRepository as researcher, index (researcher.name)}
 				{@const isOpen = activeFacultyIndex === index}
 				<div class="faculty_panel" class:is_open={isOpen} data-faculty-index={index}>
@@ -486,6 +950,14 @@
 				{/each}
 			</ol>
 		</figure>
+
+		<blockquote class="award_strip reveal_surface" use:reveal>
+			<Trophy size={26} strokeWidth={1.5} aria-hidden="true" />
+			<p>
+				<strong>ICHESMET 2022 · 2nd Best Research Paper</strong> — Credit Assessment and
+				Recommendation System (CARS) using Naive Bayesian Algorithm.
+			</p>
+		</blockquote>
 	</section>
 
 	<Footer />
@@ -502,6 +974,9 @@
 	}
 
 	.research_page {
+		--ease: cubic-bezier(0.16, 1, 0.3, 1);
+		--spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+		--rule: color-mix(in srgb, var(--c-gold-dark) 28%, var(--c-shell));
 		position: relative;
 		isolation: isolate;
 		background: #ffffff;
@@ -525,8 +1000,6 @@
 		background: transparent;
 	}
 
-	/* Photo sits at 30% so the gradient title stays readable, matching the
-	   other page heroes. */
 	.hero_bg {
 		position: absolute;
 		inset: 0;
@@ -540,8 +1013,6 @@
 		padding: 2rem;
 	}
 
-	/* Font, weight, tracking and the black→maroon gradient all come from the
-	   global .t_display role. Only the page-specific bit stays here. */
 	.hero_title {
 		position: relative;
 		z-index: 1;
@@ -568,8 +1039,11 @@
 		padding-top: 6.75rem;
 	}
 
-	/* Same pattern as the Planning & QA page: maroon icon + the global
-	   .t_eyebrow role (Inter SemiBold, --fs-xl, 0.27em, gold gradient fill). */
+	.agenda_section,
+	.pipeline_section {
+		padding-top: 9.5rem;
+	}
+
 	.section_header {
 		display: flex;
 		align-items: center;
@@ -591,91 +1065,102 @@
 		margin: 3.25rem 0 6.5rem;
 	}
 
-	/* Development & Policy Framework — gold-gradient-bordered shell (same border
-	   styling as the key productivity distribution panel), border-only top cards,
-	   and a nav-list + cream detail split below. */
-	.framework_shell {
-		width: min(100%, 1444px);
-		margin: 0 auto 4.25rem;
-		box-sizing: border-box;
-		border-radius: 34px;
-		border: 4px solid transparent;
-		background: linear-gradient(0deg, #ca8106, #fac549) border-box;
-		box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
-		overflow: hidden;
-	}
-
-	.framework_cards_row {
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-	}
-
-	.framework_card {
-		position: relative;
-		overflow: hidden;
-		box-sizing: border-box;
-		padding: 3.25rem 2.75rem 3.5rem;
-		background: #fff;
-		transition:
-			background 0.25s ease,
-			box-shadow 0.25s ease;
-	}
-
-	.framework_card:hover {
-		background: #fff8e8;
-		box-shadow: inset 0 0 0 2px rgba(202, 129, 6, 0.55);
-	}
-
-	.framework_card + .framework_card {
-		border-left: 2px solid rgba(202, 129, 6, 0.55);
-	}
-
-	:global(.framework_bg_icon) {
-		position: absolute;
-		right: -2.5rem;
-		bottom: -3rem;
-		color: #fac549;
-		opacity: 0.28;
-		pointer-events: none;
-	}
-
-	.framework_card h3,
-	.framework_card p {
-		position: relative;
-		z-index: 1;
-	}
-
-	.framework_card h3 {
+	.sub_heading {
+		margin: 0;
 		font-family: var(--font-heading);
-		font-size: clamp(1.05rem, 1.3vw, 1.4rem);
+		font-size: clamp(1rem, 1.3vw, 1.35rem);
+		font-weight: 800;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--color-maroon);
+	}
+
+	.mini_label {
+		display: block;
+		font-family: var(--font-heading);
+		font-size: 0.75rem;
 		font-weight: 800;
 		letter-spacing: 0.14em;
-		line-height: 1.2;
 		text-transform: uppercase;
-		text-align: center;
 		color: var(--color-maroon);
-		margin: 0;
-		padding-bottom: 1.1rem;
-		border-bottom: 1px solid rgba(0, 0, 0, 0.25);
-		text-wrap: balance;
+		margin-bottom: 1rem;
 	}
 
-	.framework_card p {
+	/* ── 1. Policy pillars & tracks ── */
+	.pillar_strip {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: clamp(24px, 3vw, 56px);
+		margin: 0 auto clamp(48px, 5vw, 96px);
+		padding: 0;
+		max-width: 1444px;
+		border-block: 1.5px solid var(--color-maroon-deep);
+	}
+
+	.pillar_item {
+		padding-block: clamp(24px, 2.6vw, 44px);
+		transition: translate 0.45s var(--ease);
+	}
+
+	.pillar_item:hover {
+		translate: 0 -4px;
+	}
+
+	.pillar_item + .pillar_item {
+		border-inline-start: 1px solid var(--rule);
+		padding-inline-start: clamp(20px, 2.4vw, 44px);
+	}
+
+	.pillar_num {
+		display: block;
+		font-family: var(--font-display);
+		font-size: clamp(48px, 5vw, 96px);
+		font-weight: 800;
+		line-height: 0.9;
+		color: var(--c-surface);
+		-webkit-text-stroke: 2.5px var(--color-gold);
+		paint-order: stroke fill;
+		margin-bottom: 14px;
+		transition: transform 0.5s var(--spring);
+		transform-origin: left bottom;
+	}
+
+	.pillar_item:hover .pillar_num {
+		transform: scale(1.06) skewX(-3deg);
+	}
+
+	.pillar_item h3 {
+		margin: 0;
+		font-family: var(--font-heading);
+		font-size: clamp(1.05rem, 1.3vw, 1.35rem);
+		font-weight: 800;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--color-maroon);
+	}
+
+	.pillar_item p {
+		margin: 12px 0 0;
 		font-family: var(--font-body);
-		font-size: clamp(0.98rem, 1.1vw, 1.18rem);
-		font-weight: 600;
-		line-height: 1.45;
-		margin: 1.4rem 0 0;
-		color: #1c1c1c;
-		text-wrap: pretty;
+		font-size: clamp(0.96rem, 1.1vw, 1.12rem);
+		line-height: 1.55;
+		color: #262626;
+		max-width: 36ch;
 	}
 
 	.framework_detail_split {
+		width: min(100%, 1444px);
+		margin: 0 auto 4.25rem;
 		display: grid;
-		/* 1fr / 2fr keeps the nav|detail divider aligned with the first
-		   card-column divider above, so the lines form a clean grid. */
 		grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-		border-top: 2px solid rgba(202, 129, 6, 0.55);
+		border-radius: 28px;
+		border: 2px solid transparent;
+		background:
+			linear-gradient(#fff, #fff) padding-box,
+			linear-gradient(0deg, #ca8106, #fac549) border-box;
+		box-shadow: 0 18px 40px rgba(0, 0, 0, 0.14);
+		overflow: hidden;
 	}
 
 	.incentive_nav {
@@ -688,13 +1173,13 @@
 		width: 100%;
 		box-sizing: border-box;
 		border: 0;
-		border-bottom: 1px solid rgba(0, 0, 0, 0.18);
+		border-bottom: 1px solid rgba(0, 0, 0, 0.14);
 		background: #fff;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 1.5rem;
-		padding: 1.1rem 1.75rem;
+		padding: 1.15rem 1.75rem;
 		color: var(--color-maroon);
 		cursor: pointer;
 		text-align: left;
@@ -709,33 +1194,29 @@
 
 	.incentive_row span {
 		font-family: var(--font-heading);
-		font-size: clamp(0.8rem, 0.95vw, 1.02rem);
+		font-size: clamp(0.8rem, 0.95vw, 1rem);
 		font-weight: 800;
-		letter-spacing: 0.18em;
-		line-height: 1.45;
+		letter-spacing: 0.14em;
+		line-height: 1.4;
 		text-transform: uppercase;
 	}
 
 	.incentive_row :global(svg) {
 		flex: 0 0 auto;
-		transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+		transition: transform 0.24s var(--ease);
 	}
 
 	.incentive_row:hover {
-		background: #fffaf0;
-	}
-
-	.incentive_row:focus-visible {
-		outline: 3px solid rgba(140, 15, 19, 0.28);
-		outline-offset: -3px;
+		background: #fcfbf7;
 	}
 
 	.incentive_row.is_active {
-		background: #fdf3df;
+		background: #fcfbf7;
+		box-shadow: inset 3px 0 0 var(--color-gold);
 	}
 
 	.incentive_row.is_active :global(svg) {
-		color: #ca8106;
+		color: var(--color-maroon);
 		transform: translateX(4px);
 	}
 
@@ -743,9 +1224,9 @@
 		position: relative;
 		overflow: hidden;
 		box-sizing: border-box;
-		background: #fdf3df;
-		border-left: 2px solid rgba(202, 129, 6, 0.55);
-		padding: 3.25rem 3.5rem;
+		background: #fcfbf7;
+		border-left: 1px solid rgba(212, 155, 29, 0.28);
+		padding: 3rem 3.5rem;
 		display: flex;
 		flex-direction: column;
 		justify-content: center;
@@ -758,20 +1239,37 @@
 		width: 340px;
 		height: 340px;
 		object-fit: contain;
-		opacity: 0.16;
+		opacity: 0.12;
 		pointer-events: none;
+		transition: transform 0.7s var(--ease);
+	}
+
+	.framework_detail_split:hover .incentive_detail_logo {
+		transform: rotate(-8deg) scale(1.05);
 	}
 
 	.incentive_detail_text {
 		position: relative;
 		z-index: 1;
+		animation: detail-slide 0.4s var(--ease);
+	}
+
+	@keyframes detail-slide {
+		from {
+			opacity: 0.2;
+			translate: 10px 0;
+		}
+		to {
+			opacity: 1;
+			translate: 0 0;
+		}
 	}
 
 	.incentive_detail h3 {
 		font-family: var(--font-heading);
 		font-size: clamp(1.15rem, 1.6vw, 1.7rem);
 		font-weight: 800;
-		letter-spacing: 0.12em;
+		letter-spacing: 0.1em;
 		line-height: 1.25;
 		text-transform: uppercase;
 		color: var(--color-maroon);
@@ -782,7 +1280,7 @@
 		font-family: var(--font-body);
 		font-size: clamp(1rem, 1.2vw, 1.25rem);
 		line-height: 1.55;
-		margin: 1.5rem 0 0;
+		margin: 1.4rem 0 0;
 		max-width: 56ch;
 		color: #242424;
 	}
@@ -796,6 +1294,396 @@
 		font-size: clamp(1rem, 1.35vw, 1.25rem);
 	}
 
+	/* ── 2. Scroll-pinned Agenda Stage + Chapters ── */
+	.agenda_story {
+		width: min(100%, 1444px);
+		margin: 0 auto;
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+		gap: clamp(32px, 5vw, 96px);
+	}
+
+	.agenda_stage {
+		position: sticky;
+		top: 14vh;
+		align-self: start;
+		display: grid;
+		gap: clamp(22px, 2.6vw, 44px);
+	}
+
+	.agenda_big_num {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: clamp(96px, 13vw, 240px);
+		font-weight: 800;
+		line-height: 0.85;
+		letter-spacing: -0.05em;
+		font-variant-numeric: tabular-nums;
+		background: var(--grad-title);
+		-webkit-background-clip: text;
+		background-clip: text;
+		-webkit-text-fill-color: transparent;
+	}
+
+	.agenda_big_sub {
+		margin: 10px 0 0;
+		font-family: var(--font-heading);
+		font-size: 0.9rem;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--color-maroon);
+	}
+
+	.agenda_ladder {
+		list-style: none;
+		position: relative;
+		display: grid;
+		margin: 0;
+		padding: 0;
+		border-block-start: 1px solid var(--rule);
+	}
+
+	.agenda_ladder li {
+		border-block-end: 1px solid var(--rule);
+	}
+
+	.ladder_bar {
+		position: absolute;
+		inset-block-start: 0;
+		inset-inline-start: 0;
+		width: 3px;
+		height: calc(100% / var(--count));
+		background: var(--grad-gold);
+		translate: 0 calc(var(--active) * 100%);
+		transition: translate 0.5s var(--ease);
+	}
+
+	.agenda_ladder button {
+		display: grid;
+		grid-template-columns: 2.6em minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 12px;
+		width: 100%;
+		padding: clamp(12px, 1.1vw, 18px) 4px clamp(12px, 1.1vw, 18px) 18px;
+		color: #555;
+		text-align: start;
+		background: none;
+		border: 0;
+		cursor: pointer;
+		font: inherit;
+		transition: color 0.3s ease;
+	}
+
+	.agenda_ladder button.current,
+	.agenda_ladder button:hover {
+		color: var(--color-maroon-deep);
+	}
+
+	.ladder_code {
+		font-family: var(--font-heading);
+		font-weight: 800;
+		color: var(--color-maroon);
+	}
+
+	.ladder_name {
+		font-family: var(--font-heading);
+		font-size: clamp(0.9rem, 1.05vw, 1.1rem);
+		font-weight: 700;
+	}
+
+	.ladder_sdg {
+		font-family: var(--font-heading);
+		font-size: 0.75rem;
+		font-weight: 800;
+		color: var(--color-maroon);
+	}
+
+	.agenda_chapters {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	.agenda_chapter {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		min-height: 62vh;
+		padding-inline-start: clamp(20px, 2vw, 36px);
+		border-inline-start: 2px solid rgba(0, 0, 0, 0.12);
+		opacity: 0.32;
+		transition:
+			opacity 0.45s ease,
+			border-color 0.45s ease;
+	}
+
+	.agenda_chapter.active {
+		opacity: 1;
+		border-inline-start-color: var(--color-gold);
+	}
+
+	.chapter_eyebrow {
+		margin: 0 0 10px;
+		font-family: var(--font-heading);
+		font-size: 0.8rem;
+		font-weight: 800;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--color-maroon);
+	}
+
+	.chapter_title {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: clamp(28px, 3vw, 52px);
+		font-weight: 800;
+		line-height: 1.05;
+		color: var(--color-maroon);
+		text-wrap: balance;
+	}
+
+	.chapter_pup {
+		margin: 14px 0 0;
+		font-family: var(--font-heading);
+		font-size: 1rem;
+		font-weight: 700;
+		color: var(--color-maroon-deep);
+	}
+
+	.chapter_scope {
+		margin: 12px 0 0;
+		max-width: 46ch;
+		font-family: var(--font-body);
+		font-size: 1.02rem;
+		line-height: 1.55;
+		color: #242424;
+	}
+
+	.chapter_sdg_list {
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 14px;
+		margin: 18px 0 0;
+		padding: 0;
+	}
+
+	.chapter_sdg_list li {
+		font-family: var(--font-heading);
+		font-size: 0.82rem;
+		font-weight: 800;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--color-maroon);
+		padding-inline-start: 10px;
+		border-inline-start: 2.5px solid var(--color-gold);
+	}
+
+	/* ── Governance Hub: PUP Maroon & Gold Balanced Surfaces ── */
+	.governance_hub {
+		width: min(100%, 1444px);
+		margin: clamp(56px, 6vw, 96px) auto 0;
+		display: grid;
+		grid-template-columns: minmax(0, 1.8fr) minmax(0, 1.1fr);
+		gap: clamp(24px, 3.5vw, 48px);
+		align-items: stretch;
+	}
+
+	.cycle_board {
+		background: #ffffff;
+		border: 1px solid rgba(140, 15, 19, 0.18);
+		border-radius: 16px;
+		padding: clamp(1.5rem, 2.6vw, 2.25rem);
+		display: flex;
+		flex-direction: column;
+		gap: 1.35rem;
+	}
+
+	.cycle_table_wrap {
+		overflow-x: auto;
+	}
+
+	.cycle_table {
+		width: 100%;
+		border-collapse: collapse;
+		min-width: 560px;
+	}
+
+	.cycle_th_role {
+		text-align: left;
+		padding: 0 0.75rem 0.85rem 0.25rem;
+		font-family: var(--font-heading);
+		font-size: 0.72rem;
+		font-weight: 800;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--color-maroon);
+		border-bottom: 1.5px solid var(--color-maroon);
+	}
+
+	.cycle_th_stage {
+		text-align: center;
+		padding: 0 0.45rem 0.85rem;
+		font-family: var(--font-heading);
+		font-size: 0.66rem;
+		font-weight: 800;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		line-height: 1.3;
+		color: var(--color-maroon);
+		border-bottom: 1.5px solid var(--color-maroon);
+	}
+
+	.cycle_table tbody tr {
+		border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+		transition: background 0.2s ease;
+	}
+
+	.cycle_table tbody tr:last-child {
+		border-bottom: 0;
+	}
+
+	.cycle_table tbody tr:hover {
+		background: #fcfbf7;
+	}
+
+	.cycle_td_role {
+		text-align: left;
+		padding: 0.9rem 0.75rem 0.9rem 0.25rem;
+		font-family: var(--font-body);
+		font-size: 0.9rem;
+		font-weight: 700;
+		color: var(--color-maroon-deep);
+	}
+
+	.cycle_td_cell {
+		text-align: center;
+		padding: 0.9rem 0.45rem;
+		vertical-align: middle;
+	}
+
+	.cycle_td_cell.is_active {
+		background: rgba(212, 155, 29, 0.07);
+	}
+
+	.cycle_node {
+		display: inline-block;
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+		background: var(--color-maroon);
+		box-shadow: 0 0 0 3px var(--color-gold-bright);
+		transition: transform 0.25s var(--spring);
+	}
+
+	.cycle_table tbody tr:hover .cycle_node {
+		transform: scale(1.15);
+	}
+
+	.cycle_empty {
+		display: inline-block;
+		width: 8px;
+		height: 1.5px;
+		background: rgba(0, 0, 0, 0.2);
+	}
+
+	.order_sheet {
+		background: #fcfbf7;
+		border: 1px solid rgba(140, 15, 19, 0.24);
+		border-radius: 16px;
+		padding: clamp(1.5rem, 2.5vw, 2.15rem);
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		gap: 1.15rem;
+	}
+
+	.order_top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding-bottom: 0.75rem;
+		border-bottom: 1.5px solid var(--color-gold);
+	}
+
+	.order_tag {
+		font-family: var(--font-heading);
+		font-size: 0.7rem;
+		font-weight: 800;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--color-maroon);
+	}
+
+	.order_sheet :global(.order_icon) {
+		color: var(--color-maroon);
+		flex-shrink: 0;
+	}
+
+	.order_heading_block {
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+	}
+
+	.order_mandate {
+		margin: 0;
+		font-family: var(--font-heading);
+		font-size: 0.66rem;
+		font-weight: 800;
+		letter-spacing: 0.15em;
+		text-transform: uppercase;
+		color: #8a5600;
+	}
+
+	.order_sheet h3 {
+		margin: 0;
+		font-family: var(--font-heading);
+		font-size: clamp(1.15rem, 1.45vw, 1.4rem);
+		font-weight: 800;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--color-maroon);
+	}
+
+	.order_body {
+		margin: 0;
+		font-size: 0.92rem;
+		line-height: 1.55;
+		color: #262626;
+	}
+
+	.order_steps {
+		list-style: none;
+		margin: 0;
+		padding: 0.85rem 0 0;
+		border-top: 1px solid rgba(140, 15, 19, 0.15);
+		display: grid;
+		gap: 0.5rem;
+	}
+
+	.order_steps li {
+		display: flex;
+		align-items: baseline;
+		gap: 0.75rem;
+		font-family: var(--font-body);
+		font-size: 0.84rem;
+		font-weight: 600;
+		color: var(--color-maroon-deep);
+	}
+
+	.order_roman {
+		font-family: var(--font-heading);
+		font-size: 0.75rem;
+		font-weight: 800;
+		letter-spacing: 0.08em;
+		color: var(--color-maroon);
+		min-width: 1.5rem;
+	}
+
+	/* ── 3. Productivity & Indexation ── */
 	.productivity_section {
 		padding-top: 11rem;
 	}
@@ -835,6 +1723,7 @@
 	}
 
 	.feature_figure {
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		padding: clamp(1.25rem, 2.4vw, 2rem) clamp(1rem, 2.4vw, 2rem);
@@ -845,14 +1734,9 @@
 	}
 
 	.feature_figure + .feature_figure {
-		border-left: 1px solid rgba(212, 155, 29, 0.45);
+		border-left: 1px solid rgba(140, 15, 19, 0.14);
 	}
 
-	.feature_figure {
-		position: relative;
-	}
-
-	/* Hover draws a gold rule in under the figure. */
 	.feature_figure::after {
 		content: '';
 		position: absolute;
@@ -871,6 +1755,14 @@
 	}
 
 	.feature_figure_value {
+		order: -1;
+		margin: 0 0 0.6rem;
+		font-family: var(--font-heading);
+		font-size: clamp(3rem, 6vw, 5.5rem);
+		font-weight: 800;
+		line-height: 1;
+		color: var(--color-maroon);
+		font-variant-numeric: tabular-nums;
 		transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
@@ -882,18 +1774,6 @@
 		.feature_figure:hover .feature_figure_value {
 			transform: translateY(-4px);
 		}
-	}
-
-	/* The figure reads first; the label stays first in the markup. */
-	.feature_figure_value {
-		order: -1;
-		margin: 0 0 0.6rem;
-		font-family: var(--font-heading);
-		font-size: clamp(3rem, 6vw, 5.5rem);
-		font-weight: 800;
-		line-height: 1;
-		color: var(--color-maroon);
-		font-variant-numeric: tabular-nums;
 	}
 
 	.feature_figure_value small {
@@ -921,9 +1801,9 @@
 		align-items: center;
 		gap: clamp(1.5rem, 4vw, 4rem);
 		padding: clamp(1.25rem, 3vw, 2.5rem);
-		border: 1px solid rgba(212, 155, 29, 0.45);
+		border: 1px solid rgba(140, 15, 19, 0.18);
 		border-radius: 16px;
-		background: #fffaf0;
+		background: #fcfbf7;
 	}
 
 	.indexation_summary h4 {
@@ -962,6 +1842,8 @@
 		justify-content: flex-end;
 		min-width: 0;
 		height: 100%;
+		cursor: default;
+		transition: opacity 0.3s ease;
 	}
 
 	.indexation_value {
@@ -970,6 +1852,9 @@
 		font-size: 0.9rem;
 		font-weight: 800;
 		color: var(--color-maroon);
+		transition:
+			transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+			filter 0.3s ease;
 	}
 
 	.indexation_column {
@@ -978,21 +1863,11 @@
 		border-radius: 6px 6px 0 0;
 		background: linear-gradient(0deg, #ca8106, #fac549);
 		transform-origin: bottom center;
-	}
-
-	.indexation_bar {
-		cursor: default;
-		transition: opacity 0.3s ease;
-	}
-
-	.indexation_column,
-	.indexation_value {
 		transition:
 			transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
 			filter 0.3s ease;
 	}
 
-	/* Hovering a year brings it forward and quiets the rest. */
 	@media (hover: hover) {
 		.indexation_bars:hover .indexation_bar:not(:hover) {
 			opacity: 0.4;
@@ -1024,40 +1899,399 @@
 		color: var(--color-maroon);
 	}
 
-	@media (max-width: 760px) {
-		.feature_figures {
-			grid-template-columns: minmax(0, 1fr);
+	/* ── 4. Ongoing Projects & Impact ── */
+	.telemetry_band {
+		width: min(100%, 1444px);
+		margin: 0 auto 3rem;
+		border-block: 1.5px solid var(--color-maroon-deep);
+		padding-block: clamp(2rem, 3.5vw, 3.25rem);
+		display: grid;
+		gap: clamp(2rem, 3.5vw, 3.5rem);
+	}
+
+	.telemetry_hero {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: clamp(1rem, 3vw, 2.5rem);
+	}
+
+	.telemetry_giant {
+		font-family: var(--font-display);
+		font-size: clamp(4.5rem, 9vw, 8.5rem);
+		font-weight: 800;
+		line-height: 0.82;
+		letter-spacing: -0.05em;
+		background: var(--grad-title);
+		-webkit-background-clip: text;
+		background-clip: text;
+		-webkit-text-fill-color: transparent;
+	}
+
+	.telemetry_meta p {
+		margin: 0.45rem 0 0;
+		font-size: clamp(1rem, 1.25vw, 1.2rem);
+		color: #262626;
+		max-width: 48ch;
+	}
+
+	.telemetry_meta strong {
+		color: var(--color-maroon);
+	}
+
+	.telemetry_visuals {
+		display: grid;
+		grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+		gap: clamp(2rem, 4vw, 4.5rem);
+		align-items: end;
+	}
+
+	.spectrum_list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.95rem;
+	}
+
+	.spectrum_head {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		font-size: 0.92rem;
+		font-weight: 700;
+		margin-bottom: 0.35rem;
+	}
+
+	.spectrum_num {
+		font-family: var(--font-heading);
+		font-size: 1.15rem;
+		font-weight: 800;
+		color: var(--color-maroon);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.spectrum_rail {
+		position: relative;
+		height: 10px;
+		background: rgba(140, 15, 19, 0.08);
+		border-radius: 999px;
+		overflow: hidden;
+	}
+
+	.spectrum_fill {
+		display: block;
+		height: 100%;
+		width: var(--w);
+		border-radius: 999px;
+		background: linear-gradient(90deg, #ca8106, #fac549);
+		transform-origin: left center;
+		transition:
+			transform 0.7s var(--ease),
+			filter 0.3s ease;
+	}
+
+	.spectrum_item:hover .spectrum_fill {
+		filter: brightness(1.08);
+	}
+
+	.spectrum_fill.is_peak {
+		background: linear-gradient(90deg, var(--color-maroon), #c61c22);
+	}
+
+	.cadence_track {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 1rem;
+		align-items: end;
+		height: 12.5rem;
+		border-bottom: 1.5px solid var(--color-gold);
+	}
+
+	.cadence_stop {
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: flex-end;
+	}
+
+	.cadence_count {
+		font-family: var(--font-heading);
+		font-size: clamp(1.35rem, 2vw, 1.8rem);
+		font-weight: 800;
+		line-height: 1;
+		color: var(--color-maroon);
+		margin-bottom: 0.45rem;
+		transition: transform 0.35s var(--spring);
+	}
+
+	.cadence_well {
+		width: 68%;
+		flex: 0 0 calc((100% - 3.6rem) * var(--h) / 100);
+		min-height: 0.45rem;
+		border-radius: 10px 10px 0 0;
+		overflow: hidden;
+		background: rgba(140, 15, 19, 0.07);
+		display: flex;
+		align-items: flex-end;
+	}
+
+	.cadence_fill {
+		width: 100%;
+		height: 100%;
+		background: linear-gradient(0deg, #ca8106, #fac549);
+		transform-origin: bottom center;
+		transition: transform 0.45s var(--ease);
+	}
+
+	.cadence_stop.is_peak .cadence_fill {
+		background: linear-gradient(180deg, #941518 0%, #3a0505 100%);
+	}
+
+	.cadence_stop:hover .cadence_count {
+		transform: translateY(-4px) scale(1.12);
+	}
+
+	.cadence_stop:hover .cadence_fill {
+		transform: scaleY(1.05);
+	}
+
+	.cadence_q {
+		font-family: var(--font-heading);
+		font-size: 0.85rem;
+		font-weight: 800;
+		letter-spacing: 0.1em;
+		color: var(--color-maroon);
+		padding-top: 0.55rem;
+	}
+
+	.filter_strip {
+		width: min(100%, 1444px);
+		margin: 0 auto 1.25rem;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+
+	.chip_btn {
+		border: 1px solid rgba(140, 15, 19, 0.24);
+		background: #fff;
+		color: var(--color-maroon);
+		font-family: var(--font-heading);
+		font-size: 0.8rem;
+		font-weight: 800;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		padding: 0.5rem 1rem;
+		border-radius: 999px;
+		cursor: pointer;
+		transition:
+			background 0.2s ease,
+			color 0.2s ease,
+			transform 0.25s var(--spring);
+	}
+
+	.chip_btn:hover {
+		transform: translateY(-2px);
+		background: #fcfbf7;
+	}
+
+	.chip_btn.active {
+		background: var(--color-maroon);
+		border-color: var(--color-maroon);
+		color: #fff;
+	}
+
+	.project_list {
+		list-style: none;
+		width: min(100%, 1444px);
+		margin: 0 auto 3.5rem;
+		padding: 0;
+		border-top: 1.5px solid var(--color-maroon-deep);
+	}
+
+	.project_row {
+		display: grid;
+		grid-template-columns: 4rem minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 1.25rem;
+		padding: 1.25rem 0.5rem;
+		border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+		transition:
+			background 0.25s ease,
+			padding-left 0.35s var(--ease);
+	}
+
+	.project_row:hover {
+		background: #fcfbf7;
+		padding-left: 1rem;
+	}
+
+	.proj_idx {
+		font-family: var(--font-display);
+		font-size: 2.2rem;
+		font-weight: 800;
+		color: transparent;
+		-webkit-text-stroke: 2px var(--color-gold);
+		transition: -webkit-text-stroke-color 0.25s ease;
+	}
+
+	.project_row:hover .proj_idx {
+		-webkit-text-stroke-color: var(--color-maroon);
+	}
+
+	.proj_main h4 {
+		margin: 0;
+		font-family: var(--font-heading);
+		font-size: 1.05rem;
+		font-weight: 800;
+		color: var(--color-maroon-deep);
+		line-height: 1.3;
+	}
+
+	.proj_leads {
+		margin: 0.25rem 0 0;
+		font-size: 0.88rem;
+		color: #555;
+	}
+
+	.proj_meta {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 0.25rem;
+		text-align: right;
+	}
+
+	.proj_area {
+		font-family: var(--font-heading);
+		font-size: 0.72rem;
+		font-weight: 800;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--color-maroon);
+		background: #fcfbf7;
+		border: 1px solid rgba(212, 155, 29, 0.4);
+		padding: 0.2rem 0.6rem;
+		border-radius: 999px;
+	}
+
+	.proj_meta time {
+		font-size: 0.85rem;
+		font-weight: 700;
+		color: #444;
+	}
+
+	/* ── Global Recognition: Big Editorial Metric Ledger (matching screenshot) ── */
+	.impact_ledger {
+		width: min(100%, 1444px);
+		margin: 0 auto;
+		padding-top: clamp(1rem, 2vw, 1.5rem);
+	}
+
+	.impact_ledger .sub_heading {
+		margin-bottom: clamp(1.5rem, 2.5vw, 2rem);
+	}
+
+	.recognition_ledger {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		margin: 0;
+		border-top: 1.5px solid var(--color-gold);
+		border-bottom: 1.5px solid var(--color-gold);
+		font-family: var(--font-body);
+	}
+
+	.recognition_stat {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		padding: clamp(1.5rem, 2.6vw, 2.35rem) clamp(1.25rem, 2.4vw, 2.25rem);
+	}
+
+	.recognition_stat:first-child {
+		padding-left: 0;
+	}
+
+	.recognition_stat + .recognition_stat {
+		border-left: 1px solid rgba(140, 15, 19, 0.14);
+	}
+
+	.recognition_stat::after {
+		content: '';
+		position: absolute;
+		left: clamp(1.25rem, 2.4vw, 2.25rem);
+		right: clamp(1.25rem, 2.4vw, 2.25rem);
+		bottom: -1.5px;
+		height: 3px;
+		background: linear-gradient(90deg, #ca8106, #fac549);
+		transform: scaleX(0);
+		transform-origin: left center;
+		transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.recognition_stat:first-child::after {
+		left: 0;
+	}
+
+	.recognition_metric {
+		order: -1;
+		margin: 0 0 0.75rem;
+		font-family: var(--font-heading);
+		font-size: clamp(3.2rem, 6vw, 5.5rem);
+		font-weight: 800;
+		line-height: 1;
+		color: var(--color-maroon);
+		font-variant-numeric: tabular-nums;
+		transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	@media (hover: hover) {
+		.recognition_stat:hover::after {
+			transform: scaleX(1);
 		}
 
-		.feature_figure,
-		.feature_figure:first-child {
-			padding: 1.25rem 0;
-		}
-
-		.feature_figure + .feature_figure {
-			border-left: 0;
-			border-top: 1px solid rgba(212, 155, 29, 0.45);
-		}
-
-		.feature_indexation {
-			grid-template-columns: minmax(0, 1fr);
-			padding-inline: clamp(0.7rem, 3.5vw, 1.25rem);
-		}
-
-		.indexation_year {
-			letter-spacing: 0;
+		.recognition_stat:hover .recognition_metric {
+			transform: translateY(-4px);
 		}
 	}
 
+	.recognition_title {
+		font-family: var(--font-heading);
+		font-size: clamp(0.76rem, 0.92vw, 0.88rem);
+		font-weight: 800;
+		letter-spacing: 0.14em;
+		line-height: 1.35;
+		text-transform: uppercase;
+		color: var(--color-maroon-deep);
+	}
+
+	.recognition_note {
+		margin: 0.35rem 0 0;
+		font-size: 0.94rem;
+		line-height: 1.45;
+		color: #555;
+	}
+
+	.recognition_detail {
+		margin: 0.85rem 0 0;
+		font-size: 0.95rem;
+		line-height: 1.58;
+		color: #242424;
+		max-width: 38ch;
+	}
+
+	/* ── 5. Faculty Repository & Spines ── */
 	.faculty_section {
 		padding-top: 10rem;
 		padding-bottom: 9.5rem;
 	}
 
-	/* Faculty Research Repository — expanding portrait strip.
-	   Closed panels are fixed-width slices; one open panel grows like a book
-	   opening (portrait shrinks left + returns to color, cream repository page
-	   slides in on the right). */
 	.faculty_controls {
 		width: min(100%, 1444px);
 		margin: 0 auto 1rem;
@@ -1065,15 +2299,6 @@
 		align-items: center;
 		justify-content: flex-end;
 		gap: 0.75rem;
-	}
-
-	.faculty_counter {
-		font-family: var(--font-body);
-		font-size: 0.85rem;
-		font-weight: 600;
-		letter-spacing: 0.08em;
-		color: var(--color-maroon);
-		margin-right: 0.25rem;
 	}
 
 	.faculty_nav_button {
@@ -1112,7 +2337,6 @@
 		border-radius: 16px;
 		overflow-x: auto;
 		overflow-y: hidden;
-		/* Scrollbar stays functional but invisible */
 		scrollbar-width: none;
 	}
 
@@ -1129,8 +2353,6 @@
 		overflow: hidden;
 		display: flex;
 		box-sizing: border-box;
-		/* Transparent border on every panel keeps open/closed sizes stable;
-		   the open panel fills it with the page's gold gradient border. */
 		border: 2px solid transparent;
 		transition: flex-grow 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 	}
@@ -1191,6 +2413,7 @@
 		place-items: center;
 		color: var(--c-gold-light);
 	}
+
 	.faculty_portrait_symbol :global(svg) {
 		width: min(55%, 100px);
 		height: auto;
@@ -1274,7 +2497,7 @@
 		flex-shrink: 1;
 		height: 100%;
 		box-sizing: border-box;
-		background: #fdf6e9;
+		background: #fcfbf7;
 		padding: 1.75rem 1.9rem;
 		display: flex;
 		flex-direction: column;
@@ -1316,15 +2539,13 @@
 		flex: 1 0 auto;
 	}
 
-	/* Each record: a meta line (year, then status tag) over the title.
-	   Spacing and a hairline separate records; no decorative markers. */
 	.faculty_record {
 		padding: 0.7rem 0;
 		font-family: var(--font-body);
 	}
 
 	.faculty_record + .faculty_record {
-		border-top: 1px solid rgba(212, 155, 29, 0.35);
+		border-top: 1px solid rgba(0, 0, 0, 0.08);
 	}
 
 	.faculty_record_meta {
@@ -1378,7 +2599,7 @@
 
 	.faculty_record_status.tone_published {
 		border-color: #e0a93a;
-		background: rgba(250, 197, 73, 0.28);
+		background: rgba(250, 197, 73, 0.2);
 		color: #6b3f00;
 	}
 
@@ -1395,10 +2616,6 @@
 		color: #57514a;
 	}
 
-	/* Faculty research by year — the same language as the repository strip:
-	   a cream page in the gold gradient frame, holding one maroon card-spine per
-	   year. Spine height follows the year's total; the gold top segment is
-	   publications, the maroon base is presentations. */
 	.research_spines {
 		--spines-h: clamp(14rem, 30vw, 28rem);
 		width: min(100%, 1444px);
@@ -1409,11 +2626,9 @@
 		gap: clamp(1.5rem, 3vw, 2.5rem) clamp(1.5rem, 4vw, 4rem);
 		align-items: end;
 		padding: clamp(1.75rem, 3vw, 2.5rem) clamp(1.5rem, 3.5vw, 3rem);
-		border: 2px solid transparent;
+		border: 1px solid rgba(140, 15, 19, 0.18);
 		border-radius: 16px;
-		background:
-			linear-gradient(#fdf6e9, #fdf6e9) padding-box,
-			linear-gradient(0deg, #ca8106, #fac549) border-box;
+		background: #fcfbf7;
 		font-family: var(--font-body);
 		font-variant-numeric: tabular-nums;
 	}
@@ -1430,7 +2645,6 @@
 		border: 0;
 	}
 
-	/* Title row spans the panel so the heading stays on one line. */
 	.spines_summary {
 		grid-column: 1 / -1;
 		display: flex;
@@ -1469,7 +2683,6 @@
 		gap: 0.75rem;
 	}
 
-	/* Small spine swatch doubles as the legend key. */
 	.spines_total::before {
 		content: '';
 		flex: 0 0 0.7rem;
@@ -1513,7 +2726,6 @@
 		gap: 0.6rem;
 	}
 
-	/* Spines share the full chart width, with the faculty strip's gap. */
 	.spine_column {
 		flex: 1 1 0;
 		min-width: 0;
@@ -1556,7 +2768,7 @@
 	}
 
 	.spine_segment + .spine_segment {
-		border-top: 2px solid #fdf6e9;
+		border-top: 2px solid #fcfbf7;
 	}
 
 	.spine_segment strong {
@@ -1591,119 +2803,88 @@
 		}
 	}
 
+	.award_strip {
+		width: min(100%, 1444px);
+		margin: 2.5rem auto 0;
+		padding: 1.25rem 1.5rem;
+		box-sizing: border-box;
+		border-left: 3px solid var(--color-gold);
+		background: #fcfbf7;
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		font-family: var(--font-body);
+		font-size: 0.98rem;
+		color: #242424;
+		transition:
+			transform 0.3s var(--ease),
+			border-left-color 0.3s ease;
+	}
+
+	.award_strip:hover {
+		transform: translateX(4px);
+		border-left-color: var(--color-maroon);
+	}
+
+	.award_strip :global(svg) {
+		flex-shrink: 0;
+		color: var(--color-maroon);
+	}
+
+	.award_strip strong {
+		color: var(--color-maroon);
+	}
+
 	@media (max-width: 920px) {
+		.pillar_strip,
+		.governance_hub,
+		.telemetry_visuals,
+		.recognition_ledger,
 		.research_spines {
 			grid-template-columns: 1fr;
+		}
+
+		.recognition_stat,
+		.recognition_stat:first-child {
+			padding: 1.35rem 0;
+		}
+
+		.recognition_stat + .recognition_stat {
+			border-left: 0;
+			border-top: 1px solid rgba(140, 15, 19, 0.14);
+		}
+
+		.recognition_stat::after {
+			left: 0;
+			right: 0;
+		}
+
+		.pillar_item + .pillar_item {
+			border-inline-start: 0;
+			border-block-start: 1px solid var(--rule);
+			padding-inline-start: 0;
+			padding-top: 1.5rem;
+		}
+
+		.agenda_story {
+			grid-template-columns: 1fr;
+		}
+
+		.agenda_stage {
+			display: none;
+		}
+
+		.agenda_chapter {
+			min-height: 0;
+			padding-block: 24px;
+			opacity: 1;
+			border-inline-start-color: var(--color-gold);
 		}
 
 		.spines_totals {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
-	}
 
-	@media (max-width: 760px) {
-		.research_spines {
-			--spines-h: 14rem;
-			padding: 1.4rem 1rem 2.5rem;
-		}
-
-		.spines_title {
-			font-size: 1.6rem;
-		}
-
-		.spines_chart {
-			gap: 0.35rem;
-		}
-
-		.spine {
-			border-radius: 10px;
-		}
-
-		.spines_total {
-			display: grid;
-			grid-template-columns: auto minmax(0, 1fr);
-			column-gap: 0.6rem;
-			row-gap: 0.3rem;
-		}
-
-		.spines_total::before {
-			grid-row: span 2;
-			height: 100%;
-		}
-
-		.spines_total dd,
-		.spines_total dt {
-			grid-column: 2;
-		}
-
-		.spines_total dd {
-			font-size: 2rem;
-		}
-
-		.spine_year {
-			letter-spacing: 0.02em;
-		}
-	}
-
-	@media (forced-colors: active) {
-		.spine_segment,
-		.spines_total::before {
-			forced-color-adjust: none;
-			background: CanvasText;
-			color: Canvas;
-		}
-
-		.spine_segment.is_publication,
-		.spines_total.is_publication::before {
-			background: Canvas;
-			border: 1px solid CanvasText;
-		}
-
-		.spine_segment strong {
-			color: inherit !important;
-		}
-
-		.spine_segment.is_publication strong {
-			color: CanvasText !important;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.incentive_row :global(svg),
-		.feature_figure::after,
-		.feature_figure_value,
-		.indexation_bar,
-		.indexation_column,
-		.indexation_value,
-		.faculty_nav_button,
-		.faculty_panel,
-		.faculty_portrait,
-		.faculty_portrait img,
-		.faculty_portrait_gradient,
-		.faculty_portrait_name,
-		.faculty_portrait_count,
-		.faculty_page,
-		.spine {
-			transition: none !important;
-		}
-	}
-
-	@media (max-width: 1180px) {
-		.content_section {
-			padding-left: 4rem;
-			padding-right: 4rem;
-		}
-
-		.framework_card {
-			padding: 2.5rem 1.75rem 2.75rem;
-		}
-
-		.incentive_detail {
-			padding: 2.5rem 2.25rem;
-		}
-	}
-
-	@media (max-width: 920px) {
 		.faculty_controls {
 			width: 100%;
 			padding: 0 0.25rem;
@@ -1766,15 +2947,6 @@
 	}
 
 	@media (max-width: 900px) {
-		.framework_cards_row {
-			grid-template-columns: 1fr;
-		}
-
-		.framework_card + .framework_card {
-			border-left: 0;
-			border-top: 2px solid rgba(202, 129, 6, 0.55);
-		}
-
 		.framework_detail_split {
 			grid-template-columns: 1fr;
 		}
@@ -1786,6 +2958,81 @@
 	}
 
 	@media (max-width: 760px) {
+		.feature_figures {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.feature_figure,
+		.feature_figure:first-child {
+			padding: 1.25rem 0;
+		}
+
+		.feature_figure + .feature_figure {
+			border-left: 0;
+			border-top: 1px solid rgba(140, 15, 19, 0.14);
+		}
+
+		.feature_indexation {
+			grid-template-columns: minmax(0, 1fr);
+			padding-inline: clamp(0.7rem, 3.5vw, 1.25rem);
+		}
+
+		.indexation_year {
+			letter-spacing: 0;
+		}
+
+		.project_row {
+			grid-template-columns: auto minmax(0, 1fr);
+		}
+
+		.proj_meta {
+			grid-column: 2;
+			align-items: flex-start;
+			text-align: left;
+		}
+
+		.research_spines {
+			--spines-h: 14rem;
+			padding: 1.4rem 1rem 2.5rem;
+		}
+
+		.spines_title {
+			font-size: 1.6rem;
+		}
+
+		.spines_chart {
+			gap: 0.35rem;
+		}
+
+		.spine {
+			border-radius: 10px;
+		}
+
+		.spines_total {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			column-gap: 0.6rem;
+			row-gap: 0.3rem;
+		}
+
+		.spines_total::before {
+			grid-row: span 2;
+			height: 100%;
+		}
+
+		.spines_total dd,
+		.spines_total dt {
+			grid-column: 2;
+		}
+
+		.spines_total dd {
+			font-size: 2rem;
+		}
+
+		.spine_year {
+			letter-spacing: 0.02em;
+		}
+
 		.content_section {
 			padding: 4rem 1.25rem 2.5rem;
 		}
@@ -1804,15 +3051,6 @@
 			margin: 1.75rem 0 3rem;
 		}
 
-		.framework_shell {
-			border-radius: 24px;
-			margin-bottom: 3rem;
-		}
-
-		.framework_card {
-			padding: 2rem 1.5rem;
-		}
-
 		.incentive_row {
 			min-height: 64px;
 			gap: 1rem;
@@ -1829,7 +3067,9 @@
 			padding: 1.75rem 1.25rem;
 		}
 
-		.productivity_section {
+		.productivity_section,
+		.agenda_section,
+		.pipeline_section {
 			padding-top: 5.5rem;
 		}
 
@@ -1839,19 +3079,145 @@
 		}
 	}
 
+	@media (max-width: 1180px) {
+		.content_section {
+			padding-left: 4rem;
+			padding-right: 4rem;
+		}
+
+		.incentive_detail {
+			padding: 2.5rem 2.25rem;
+		}
+	}
+
+	@media (forced-colors: active) {
+		.spine_segment,
+		.spines_total::before {
+			forced-color-adjust: none;
+			background: CanvasText;
+			color: Canvas;
+		}
+
+		.spine_segment.is_publication,
+		.spines_total.is_publication::before {
+			background: Canvas;
+			border: 1px solid CanvasText;
+		}
+
+		.spine_segment strong {
+			color: inherit !important;
+		}
+
+		.spine_segment.is_publication strong {
+			color: CanvasText !important;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.incentive_row :global(svg),
+		.feature_figure::after,
+		.feature_figure_value,
+		.recognition_stat::after,
+		.recognition_metric,
+		.indexation_bar,
+		.indexation_column,
+		.indexation_value,
+		.faculty_nav_button,
+		.faculty_panel,
+		.faculty_portrait,
+		.faculty_portrait img,
+		.faculty_portrait_gradient,
+		.faculty_portrait_name,
+		.faculty_portrait_count,
+		.faculty_page,
+		.spine,
+		.spectrum_fill,
+		.cadence_fill,
+		.cadence_count,
+		.project_row,
+		.proj_idx,
+		.agenda_chapter,
+		.ladder_bar,
+		.cycle_node,
+		.pillar_item,
+		.pillar_num,
+		.incentive_detail_logo,
+		.incentive_detail_text,
+		.award_strip {
+			transition: none !important;
+			animation: none !important;
+			transform: none !important;
+		}
+	}
+
 	@media (prefers-reduced-motion: no-preference) {
 		.hero_bg {
 			animation: hero-backdrop-in 1.2s ease-out;
 		}
+
 		.hero_content {
 			animation: hero-title-in 1s cubic-bezier(0.16, 1, 0.3, 1);
 		}
 
-		.reveal_surface:global(.reveal-pending.is-revealed) {
-			animation: research-surface-in 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+		.reveal_surface:global(.reveal-pending) {
+			opacity: 0;
+			translate: 0 18px;
 		}
 
-		/* Headline and intro rise in together. */
+		.reveal_surface:global(.reveal-pending.is-revealed) {
+			opacity: 1;
+			translate: 0 0;
+			animation: research-surface-in 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+		}
+
+		.project_row.reveal_row:global(.reveal-pending) {
+			opacity: 0;
+			translate: 0 14px;
+			transition:
+				opacity 0.45s ease,
+				translate 0.55s var(--ease),
+				background 0.25s ease,
+				padding-left 0.35s var(--ease);
+			transition-delay: calc(var(--d, 0) * 55ms);
+		}
+
+		.project_row.reveal_row:global(.is-revealed) {
+			opacity: 1;
+			translate: 0 0;
+		}
+
+		.pillar_strip:global(.reveal-pending) .pillar_item {
+			opacity: 0;
+			translate: 0 20px;
+			transition:
+				opacity 0.6s ease,
+				translate 0.8s var(--ease);
+			transition-delay: calc(var(--d, 0) * 110ms);
+		}
+
+		.pillar_strip:global(.is-revealed) .pillar_item {
+			opacity: 1;
+			translate: 0 0;
+		}
+
+		.telemetry_band:global(.reveal-pending) .spectrum_fill {
+			transform: scaleX(0);
+		}
+
+		.telemetry_band:global(.is-revealed) .spectrum_fill {
+			transform: scaleX(1);
+			transition-delay: calc(var(--d, 0) * 90ms);
+		}
+
+		.telemetry_band:global(.reveal-pending) .cadence_fill {
+			transform: scaleY(0);
+		}
+
+		.telemetry_band:global(.is-revealed) .cadence_fill {
+			transform: scaleY(1);
+			transition-delay: calc(var(--d, 0) * 110ms);
+		}
+
 		.feature_intro:global(.reveal-pending) > * {
 			opacity: 0;
 		}
@@ -1865,7 +3231,6 @@
 			animation-delay: 0.12s;
 		}
 
-		/* Figures settle in one after another; the year columns rise. */
 		.feature_figures:global(.reveal-pending) .feature_figure {
 			opacity: 0;
 		}
@@ -1874,6 +3239,16 @@
 			opacity: 1;
 			animation: metric-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 			animation-delay: calc(var(--figure-index) * 0.12s);
+		}
+
+		.recognition_ledger:global(.reveal-pending) .recognition_stat {
+			opacity: 0;
+		}
+
+		.recognition_ledger:global(.reveal-pending.is-revealed) .recognition_stat {
+			opacity: 1;
+			animation: metric-in 0.65s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+			animation-delay: calc(var(--rec-index) * 0.12s);
 		}
 
 		.indexation_bars:global(.reveal-pending) .indexation_column {
@@ -1886,7 +3261,6 @@
 			animation-delay: calc(var(--bar-index) * 60ms);
 		}
 
-		/* Spines rise from the baseline one year after another. */
 		.research_spines:global(.reveal-pending) .spine {
 			transform: scaleY(0);
 		}
