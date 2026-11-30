@@ -787,19 +787,90 @@
 			{/each}
 		</ol>
 
-		<div class="impact_ledger reveal_surface" use:reveal={{ threshold: 0.2 }}>
+<div class="impact_ledger reveal_surface" use:reveal={{ threshold: 0.2 }}>
 			<h3 class="sub_heading">Global Recognition &amp; Deployment</h3>
 
-			<dl class="recognition_ledger" use:reveal={{ threshold: 0.25 }}>
-				{#each recognitionHighlights as item, index (item.metric)}
-					<div class="recognition_stat" style:--rec-index={index}>
-						<dt class="recognition_title">{item.title}</dt>
-						<dd class="recognition_metric">{item.metric}</dd>
-						<dd class="recognition_note">{item.note}</dd>
-						<dd class="recognition_detail">{item.detail}</dd>
+			<div class="recognition_grid" use:reveal={{ threshold: 0.25 }}>
+				<!-- Card 1: WURI 2025 -->
+				<article class="rec_card rec_card_light" style:--rec-i="0">
+					<div class="rec_card_top">
+						<span class="rec_badge">WURI 2025 GLOBAL RANKING</span>
+						<span class="rec_hero_stat">#65</span>
 					</div>
-				{/each}
-			</dl>
+					<h4 class="rec_card_title">RESBAC &amp; FLOODDETECTWAZE (I-DRIM)</h4>
+					<p class="rec_card_sub">Cooperative &amp; disaster resilience</p>
+					<hr class="rec_rule" />
+					<p class="rec_card_body">
+						Ranked 65th globally in Research Representative Project—pairing BSIT’s RESBAC and BSCS’s
+						FloodDetectWaze with cooperative e-commerce and Palayan crop-loss forecasting.
+					</p>
+					<div class="rec_mini_grid">
+						<div class="rec_mini_tile">
+							<strong>RESBAC</strong>
+							<span>BSIT Cooperative</span>
+						</div>
+						<div class="rec_mini_tile">
+							<strong>I-DRIM</strong>
+							<span>Disaster Resilience</span>
+						</div>
+					</div>
+				</article>
+
+				<!-- Card 2: OWBQMS Phase 2 -->
+				<article class="rec_card rec_card_light" style:--rec-i="1">
+					<div class="rec_card_top">
+						<span class="rec_badge">DEPLOYMENT TRACK</span>
+						<span class="rec_hero_stat">2025</span>
+					</div>
+					<h4 class="rec_card_title">OWBQMS PHASE 2 DEPLOYMENT</h4>
+					<p class="rec_card_sub">Classroom assessment, AI grading &amp; code checker</p>
+					<hr class="rec_rule" />
+					<p class="rec_card_body">
+						Rebuilt by BSIT Batch 2023 web programmer Angel Saavedra with automated violation tracking,
+						AI essay scoring, and a code checker set for January 2027.
+					</p>
+					<div class="rec_track_list">
+						<div class="rec_track_row" style:--meter-fill="100%" style:--meter-i="0">
+							<span>AUTOMATED VIOLATION TRACKING</span>
+							<div class="rec_meter"><span></span></div>
+						</div>
+						<div class="rec_track_row" style:--meter-fill="85%" style:--meter-i="1">
+							<span>AI ESSAY SCORING</span>
+							<div class="rec_meter"><span></span></div>
+						</div>
+						<div class="rec_track_row" style:--meter-fill="72%" style:--meter-i="2">
+							<span>CODE CHECKER (JAN 2027)</span>
+							<div class="rec_meter"><span></span></div>
+						</div>
+					</div>
+				</article>
+
+				<!-- Column 3: Stacked Maroon + Gold Recognition Cards -->
+				<div class="rec_side_stack" style:--rec-i="2">
+					<article class="rec_card rec_card_maroon">
+						<span class="rec_kicker_light">INTERNATIONAL FORA</span>
+						<div class="rec_side_stat">WCSE</div>
+						<h4 class="rec_side_title">Student &amp; Faculty Research Awards</h4>
+						<p class="rec_side_body">
+							Jeju 2025 presenters, ICCCM 2023 Best Presentation, and ICHESMET 2022 2nd Place Best
+							Paper.
+						</p>
+						<div class="rec_tags">
+							<span>JEJU '25</span>
+							<span>ICCCM</span>
+							<span>ICHESMET</span>
+						</div>
+					</article>
+
+					<article class="rec_card rec_card_gold">
+						<h4 class="rec_gold_title">AI &amp; Applied Systems</h4>
+						<p class="rec_gold_body">
+							BERT document &amp; risk classification alongside 1D-CNN job tier models advancing into
+							applied evaluation.
+						</p>
+					</article>
+				</div>
+			</div>
 		</div>
 	</section>
 
@@ -2187,7 +2258,7 @@
 		color: #444;
 	}
 
-	/* ── Global Recognition: Big Editorial Metric Ledger (matching screenshot) ── */
+/* ── Global Recognition: Planning & QA Inspired Card Grid ── */
 	.impact_ledger {
 		width: min(100%, 1444px);
 		margin: 0 auto;
@@ -2198,94 +2269,329 @@
 		margin-bottom: clamp(1.5rem, 2.5vw, 2rem);
 	}
 
-	.recognition_ledger {
+	.recognition_grid {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		margin: 0;
-		border-top: 1.5px solid var(--color-gold);
-		border-bottom: 1.5px solid var(--color-gold);
-		font-family: var(--font-body);
+		grid-template-columns: repeat(2, minmax(0, 1.15fr)) minmax(0, 0.85fr);
+		gap: clamp(1.25rem, 2vw, 1.75rem);
+		align-items: stretch;
 	}
 
-	.recognition_stat {
-		position: relative;
+	.rec_card {
+		border-radius: 22px;
+		padding: clamp(1.5rem, 2.2vw, 2.1rem);
+		box-sizing: border-box;
+		transition:
+			transform 0.35s var(--ease),
+			box-shadow 0.35s var(--ease);
+	}
+
+	.rec_card:hover {
+		transform: translateY(-4px);
+	}
+
+	.rec_card_light {
+		background: #ffffff;
+		border: 1.5px solid rgba(212, 155, 29, 0.55);
+		box-shadow: 0 12px 28px rgba(33, 0, 0, 0.06);
 		display: flex;
 		flex-direction: column;
-		padding: clamp(1.5rem, 2.6vw, 2.35rem) clamp(1.25rem, 2.4vw, 2.25rem);
 	}
 
-	.recognition_stat:first-child {
-		padding-left: 0;
+	.rec_card_light:hover {
+		box-shadow: 0 18px 36px rgba(140, 15, 19, 0.1);
 	}
 
-	.recognition_stat + .recognition_stat {
-		border-left: 1px solid rgba(140, 15, 19, 0.14);
+	.rec_card_top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		margin-bottom: 0.85rem;
 	}
 
-	.recognition_stat::after {
-		content: '';
-		position: absolute;
-		left: clamp(1.25rem, 2.4vw, 2.25rem);
-		right: clamp(1.25rem, 2.4vw, 2.25rem);
-		bottom: -1.5px;
-		height: 3px;
-		background: linear-gradient(90deg, #ca8106, #fac549);
-		transform: scaleX(0);
-		transform-origin: left center;
-		transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-	}
-
-	.recognition_stat:first-child::after {
-		left: 0;
-	}
-
-	.recognition_metric {
-		order: -1;
-		margin: 0 0 0.75rem;
+	.rec_badge {
 		font-family: var(--font-heading);
-		font-size: clamp(3.2rem, 6vw, 5.5rem);
+		font-size: 0.72rem;
+		font-weight: 800;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: #9e6304;
+		background: rgba(250, 197, 73, 0.22);
+		padding: 0.3rem 0.65rem;
+		border-radius: 8px;
+	}
+
+	.rec_hero_stat {
+		font-family: var(--font-heading);
+		font-size: clamp(2.1rem, 3.2vw, 2.9rem);
 		font-weight: 800;
 		line-height: 1;
 		color: var(--color-maroon);
 		font-variant-numeric: tabular-nums;
-		transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+		transition: transform 0.35s var(--spring);
 	}
 
-	@media (hover: hover) {
-		.recognition_stat:hover::after {
-			transform: scaleX(1);
-		}
-
-		.recognition_stat:hover .recognition_metric {
-			transform: translateY(-4px);
-		}
+	.rec_card:hover .rec_hero_stat {
+		transform: translateY(-2px) scale(1.03);
 	}
 
-	.recognition_title {
+	.rec_card_title {
+		margin: 0;
 		font-family: var(--font-heading);
-		font-size: clamp(0.76rem, 0.92vw, 0.88rem);
+		font-size: clamp(1.15rem, 1.45vw, 1.4rem);
 		font-weight: 800;
-		letter-spacing: 0.14em;
-		line-height: 1.35;
-		text-transform: uppercase;
+		color: #b37206;
+		line-height: 1.25;
+	}
+
+	.rec_card_sub {
+		margin: 0.35rem 0 0;
+		font-size: 0.9rem;
+		font-weight: 600;
+		color: #4a433d;
+	}
+
+	.rec_rule {
+		border: 0;
+		border-top: 1px solid rgba(0, 0, 0, 0.1);
+		margin: 1rem 0;
+	}
+
+	.rec_card_body {
+		margin: 0;
+		font-size: 0.94rem;
+		line-height: 1.55;
+		color: #242424;
+	}
+
+	.rec_mini_grid {
+		margin-top: auto;
+		padding-top: 1.25rem;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.75rem;
+	}
+
+	.rec_mini_tile {
+		border-radius: 14px;
+		padding: 0.95rem 1rem;
+		background: linear-gradient(145deg, #210000 0%, #6e0b0e 65%, #941518 100%);
+		color: #ffffff;
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		transition:
+			transform 0.35s var(--spring),
+			box-shadow 0.35s var(--ease);
+	}
+
+	.rec_card_light:hover .rec_mini_tile {
+		transform: translateY(-2px);
+		box-shadow: 0 8px 18px rgba(33, 0, 0, 0.14);
+	}
+
+	.rec_mini_tile strong {
+		font-family: var(--font-heading);
+		font-size: 1.15rem;
+		font-weight: 800;
+		color: var(--color-gold-bright);
+	}
+
+	.rec_mini_tile span {
+		font-size: 0.8rem;
+		color: rgba(255, 255, 255, 0.86);
+	}
+
+	.rec_track_list {
+		margin-top: auto;
+		padding-top: 1.25rem;
+		display: grid;
+		gap: 0.85rem;
+	}
+
+	.rec_track_row {
+		display: grid;
+		gap: 0.35rem;
+	}
+
+	.rec_track_row span {
+		font-family: var(--font-heading);
+		font-size: 0.72rem;
+		font-weight: 800;
+		letter-spacing: 0.08em;
+		color: #210000;
+	}
+
+	.rec_meter {
+		height: 6px;
+		border-radius: 999px;
+		background: rgba(212, 155, 29, 0.2);
+		overflow: hidden;
+	}
+
+	.rec_meter span {
+		display: block;
+		width: var(--meter-fill, 100%);
+		height: 100%;
+		border-radius: 999px;
+		background: linear-gradient(90deg, #ca8106, #fac549);
+		transform-origin: left center;
+		transition:
+			transform 0.75s var(--ease),
+			filter 0.3s ease;
+	}
+
+	.rec_card_light:hover .rec_meter span {
+		filter: brightness(1.08);
+	}
+
+	.rec_side_stack {
+		display: flex;
+		flex-direction: column;
+		gap: clamp(1rem, 1.5vw, 1.25rem);
+	}
+
+	.rec_card_maroon {
+		background: linear-gradient(145deg, #1a0000 0%, #680a0d 62%, #941518 100%);
+		color: #ffffff;
+		flex: 1 1 auto;
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		box-shadow: 0 14px 30px rgba(33, 0, 0, 0.16);
+	}
+
+	.rec_kicker_light {
+		font-size: 0.78rem;
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		color: rgba(255, 255, 255, 0.82);
+	}
+
+	.rec_side_stat {
+		font-family: var(--font-heading);
+		font-size: clamp(2.2rem, 3.2vw, 3rem);
+		font-weight: 800;
+		line-height: 1;
+		color: var(--color-gold-bright);
+		margin: 0.5rem 0;
+		transition: transform 0.35s var(--spring);
+	}
+
+	.rec_card:hover .rec_side_stat {
+		transform: translateY(-2px) scale(1.03);
+	}
+
+	.rec_side_title {
+		margin: 0;
+		font-family: var(--font-heading);
+		font-size: 1.05rem;
+		font-weight: 800;
+		color: #ffffff;
+	}
+
+	.rec_side_body {
+		margin: 0.45rem 0 0.9rem;
+		font-size: 0.88rem;
+		line-height: 1.5;
+		color: rgba(255, 255, 255, 0.88);
+	}
+
+	.rec_tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+
+	.rec_tags span {
+		font-family: var(--font-heading);
+		font-size: 0.72rem;
+		font-weight: 800;
+		padding: 0.25rem 0.55rem;
+		border-radius: 6px;
+		background: rgba(250, 197, 73, 0.22);
+		color: var(--color-gold-bright);
+		transition:
+			transform 0.3s var(--spring),
+			background-color 0.25s ease,
+			color 0.25s ease;
+	}
+
+	.rec_tags span:hover {
+		transform: translateY(-2px);
+		background: var(--color-gold-bright);
 		color: var(--color-maroon-deep);
 	}
 
-	.recognition_note {
-		margin: 0.35rem 0 0;
-		font-size: 0.94rem;
-		line-height: 1.45;
-		color: #555;
+	.rec_card_gold {
+		background: linear-gradient(145deg, #df9c16 0%, #f5be38 100%);
+		color: #210000;
+		box-shadow: 0 12px 26px rgba(212, 155, 29, 0.22);
 	}
 
-	.recognition_detail {
-		margin: 0.85rem 0 0;
-		font-size: 0.95rem;
-		line-height: 1.58;
-		color: #242424;
-		max-width: 38ch;
+	.rec_gold_title {
+		margin: 0;
+		font-family: var(--font-heading);
+		font-size: 1.2rem;
+		font-weight: 800;
+		color: #210000;
 	}
 
+	.rec_gold_body {
+		margin: 0.45rem 0 0;
+		font-size: 0.9rem;
+		line-height: 1.48;
+		font-weight: 500;
+		color: #261400;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.recognition_grid:global(.reveal-pending) .rec_card,
+		.recognition_grid:global(.reveal-pending) .rec_side_stack {
+			opacity: 0;
+			transform: translateY(18px);
+		}
+
+		.recognition_grid:global(.reveal-pending.is-revealed) .rec_card,
+		.recognition_grid:global(.reveal-pending.is-revealed) .rec_side_stack {
+			opacity: 1;
+			transform: translateY(0);
+			transition:
+				opacity 0.55s ease,
+				transform 0.65s var(--ease);
+			transition-delay: calc(var(--rec-i, 0) * 110ms);
+		}
+
+		.recognition_grid:global(.reveal-pending) .rec_meter span {
+			transform: scaleX(0);
+		}
+
+		.recognition_grid:global(.reveal-pending.is-revealed) .rec_meter span {
+			transform: scaleX(1);
+			transition: transform 0.8s var(--ease);
+			transition-delay: calc(0.22s + var(--meter-i, 0) * 100ms);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.rec_card,
+		.rec_side_stack,
+		.rec_mini_tile,
+		.rec_hero_stat,
+		.rec_side_stat,
+		.rec_meter span,
+		.rec_tags span {
+			transition: none !important;
+			animation: none !important;
+			transform: none !important;
+		}
+	}
+
+	@media (max-width: 1180px) {
+		.recognition_grid {
+			grid-template-columns: 1fr;
+		}
+	}
 	/* ── 5. Faculty Repository & Spines ── */
 	.faculty_section {
 		padding-top: 10rem;

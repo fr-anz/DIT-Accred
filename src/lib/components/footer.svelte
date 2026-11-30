@@ -17,8 +17,15 @@
 		return href === '/planning' ? 'Planning & QA' : label;
 	}
 
-	function backToTop() {
+function backToTop() {
 		const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const lenis = (window as unknown as { lenis?: { scrollTo: (target: number, opts?: { immediate?: boolean }) => void } }).lenis;
+
+		if (lenis) {
+			lenis.scrollTo(0, { immediate: still });
+			return;
+		}
+
 		window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
 	}
 </script>
