@@ -859,10 +859,9 @@
 		</div>
 	</section>
 
-	<!-- ══ 3B. RESPONSIBLE AI TRAINING AUTO-CAROUSEL (AUGUST 2025) ══ -->
 <!-- ══ 3B. RESPONSIBLE AI TRAINING AUTO-CAROUSEL (AUGUST 2025) ══ -->
 	<section id="responsible-ai-training" class="ai-training-section">
-		<div class="editorial-section-head" use:reveal>
+		<div class="editorial-section-head ai-training-head" use:reveal>
 			<div class="section-header">
 				<div class="icon-box">
 					<svg
@@ -1958,41 +1957,49 @@
 		letter-spacing: 0.04em;
 	}
 
-	/* --- RESPONSIBLE AI TRAINING AUTO-SCROLL CAROUSEL --- */
+/* --- RESPONSIBLE AI TRAINING AUTO-SCROLL CAROUSEL --- */
 	.ai-training-section {
 		width: 100%;
 		background-color: #faf6ef;
-		padding: 76px 10%;
+		padding: 76px 0;
 		border-top: 1px solid #e5dfd5;
 		border-bottom: 1px solid #e5dfd5;
 		overflow: hidden;
 	}
 
+	.ai-training-head {
+		padding-inline: 10%;
+	}
+
 	.ai-marquee-viewport {
 		width: 100%;
 		overflow: hidden;
-		padding: 12px 0;
+		padding: 16px 0 20px;
 		-webkit-mask-image: linear-gradient(
 			90deg,
 			transparent 0%,
-			#000 5%,
-			#000 95%,
+			#000 3%,
+			#000 97%,
 			transparent 100%
 		);
 		mask-image: linear-gradient(
 			90deg,
 			transparent 0%,
-			#000 5%,
-			#000 95%,
+			#000 3%,
+			#000 97%,
 			transparent 100%
 		);
+	}
+
+	.ai-marquee-viewport:hover .ai-marquee-track {
+		animation-play-state: paused;
 	}
 
 	.ai-marquee-track {
 		display: flex;
 		width: max-content;
 		will-change: transform;
-		animation: aiStripScroll 42s linear infinite;
+		animation: aiStripScroll 64s linear infinite;
 	}
 
 	.ai-marquee-track.is-paused {
@@ -2001,13 +2008,14 @@
 
 	.ai-marquee-group {
 		display: flex;
+		flex-shrink: 0;
 		align-items: center;
-		gap: 24px;
-		padding-right: 24px;
+		gap: clamp(16px, 2vw, 24px);
+		padding-right: clamp(16px, 2vw, 24px);
 	}
 
 	.ai-strip-item {
-		flex: 0 0 clamp(290px, 28vw, 420px);
+		flex: 0 0 clamp(250px, 68vw, 400px);
 		animation: aiItemFloat 6s ease-in-out infinite;
 		animation-delay: calc(var(--i) * -0.65s);
 	}
@@ -2026,6 +2034,22 @@
 
 	.ai-strip-item:hover img {
 		transform: scale(1.03);
+	}
+
+	@media (min-width: 768px) {
+		.ai-strip-item {
+			flex-basis: clamp(300px, 34vw, 420px);
+		}
+	}
+
+	@media (max-width: 767px) {
+		.ai-marquee-track {
+			animation-duration: 75s;
+		}
+		.ai-marquee-viewport {
+			-webkit-mask-image: none;
+			mask-image: none;
+		}
 	}
 
 	@keyframes aiStripScroll {
