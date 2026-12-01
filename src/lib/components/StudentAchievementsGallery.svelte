@@ -1,36 +1,10 @@
 <script>
-	import { ChevronLeft, ChevronRight, X } from '@lucide/svelte';
-	import Button from '#lib/components/Button.svelte';
+	import AchievementPhotoViewer from '#lib/components/AchievementPhotoViewer.svelte';
 	import { studentAchievementPhotos } from '#lib/data/studentAchievements.ts';
 	import { competitionHonors } from '#lib/data/teachingLearning.ts';
 
 	/** @type {number | null} */
 	let selectedPhotoIndex = $state(null);
-	/** @type {HTMLDialogElement | undefined} */
-	let photoDialog = $state();
-	let selectedPhoto = $derived(
-		selectedPhotoIndex === null ? null : studentAchievementPhotos[selectedPhotoIndex]
-	);
-
-	/** @param {HTMLDialogElement} dialog */
-	function openPhoto(dialog) {
-		const previousOverflow = document.body.style.overflow;
-		document.body.style.overflow = 'hidden';
-		dialog.showModal();
-		return {
-			destroy() {
-				document.body.style.overflow = previousOverflow;
-			}
-		};
-	}
-
-	/** @param {number} direction */
-	function changePhoto(direction) {
-		if (selectedPhotoIndex === null) return;
-		selectedPhotoIndex =
-			(selectedPhotoIndex + direction + studentAchievementPhotos.length) %
-			studentAchievementPhotos.length;
-	}
 </script>
 
 <section
@@ -44,6 +18,7 @@
 				<button
 					class="award_media"
 					type="button"
+					aria-haspopup="dialog"
 					aria-label={`Enlarge photo: ${photo.alt}`}
 					onclick={() => (selectedPhotoIndex = index)}
 				>
@@ -64,78 +39,21 @@
 				</figcaption>
 			</figure>
 		{/each}
-	</div>
-	<ul class="honors_index" aria-label="Further competition honours">
 		{#each competitionHonors as honor (honor.event)}
-			<li class:honor_champion={honor.place === 'Champion'}>
-				<span class="honor_placement">{honor.place}</span>
-				<div class="honor_copy">
-					<h3 class="honor_title">{honor.title}</h3>
-					<span class="honor_detail">{honor.detail}</span>
+			<article>
+				<div class="honor_art">
+					<span class="honor_medal">{honor.place}</span>
 				</div>
-			</li>
+				<div class="award_labels">
+					<h3 class="award_team">{honor.title}</h3>
+					<span class="award_event">{honor.detail}</span>
+				</div>
+			</article>
 		{/each}
-	</ul>
+	</div>
 </section>
 
-{#if selectedPhoto}
-	<dialog
-		bind:this={photoDialog}
-		class="photo_dialog"
-		aria-labelledby="achievement-photo-caption"
-		use:openPhoto
-		onclose={() => (selectedPhotoIndex = null)}
-		onclick={(event) => {
-			if (event.target === event.currentTarget) event.currentTarget.close();
-		}}
-		onkeydown={(event) => {
-			if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-				event.preventDefault();
-				changePhoto(event.key === 'ArrowLeft' ? -1 : 1);
-			}
-		}}
-	>
-		<div class="modal_content photo_viewer">
-			<div class="close_photo">
-				<Button
-					size="sm"
-					aria-label="Close achievement photo"
-					style="min-height: 44px"
-					onclick={() => photoDialog?.close()}
-				>
-					<X size={22} strokeWidth={1.75} aria-hidden="true" />
-				</Button>
-			</div>
-			<figure>
-				<img src={selectedPhoto.src} alt={selectedPhoto.alt} />
-				<figcaption id="achievement-photo-caption" class="t_body_sm" aria-live="polite">
-					{selectedPhoto.alt}
-				</figcaption>
-			</figure>
-			<div class="viewer_controls">
-				<Button
-					size="sm"
-					aria-label="Previous photo"
-					style="min-height: 44px"
-					onclick={() => changePhoto(-1)}
-				>
-					<ChevronLeft size={22} aria-hidden="true" />
-				</Button>
-				<span class="t_meta">
-					{(selectedPhotoIndex ?? 0) + 1} / {studentAchievementPhotos.length}
-				</span>
-				<Button
-					size="sm"
-					aria-label="Next photo"
-					style="min-height: 44px"
-					onclick={() => changePhoto(1)}
-				>
-					<ChevronRight size={22} aria-hidden="true" />
-				</Button>
-			</div>
-		</div>
-	</dialog>
-{/if}
+<AchievementPhotoViewer photos={studentAchievementPhotos} bind:selectedPhotoIndex />
 
 <style>
 	.achievements {
@@ -145,7 +63,7 @@
 	/* Editorial features: type and photography share the page, without card shells. */
 	.award_spread {
 		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		column-gap: clamp(24px, 3vw, 58px);
 		row-gap: clamp(48px, 6vw, 115px);
 		align-items: start;
@@ -220,6 +138,9 @@
 	.award_feature .award_team {
 		font-size: clamp(36px, 4.3vw, 82px);
 	}
+	.award_item:not(.award_feature) .award_team {
+		order: -1;
+	}
 	.award_feature:not(.award_champion) .award_media {
 		border-radius: 4px 4px 64px 4px;
 	}
@@ -277,57 +198,35 @@
 		max-width: 25ch;
 		padding-top: 8px;
 	}
-	.award_item:nth-child(5) {
-		padding-top: clamp(30px, 4vw, 76px);
-	}
-	.award_item:nth-child(6) {
-		padding-top: clamp(60px, 8vw, 152px);
-	}
-	.honors_index {
-		list-style: none;
-		margin: clamp(50px, 6vw, 115px) 0 0;
-		padding: 0;
+	.honor_art {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: clamp(22px, 2.5vw, 48px);
+		place-items: center;
+		container-type: inline-size;
+		aspect-ratio: 7 / 3;
+		overflow: hidden;
+		border-radius: 4px;
+		background:
+			repeating-radial-gradient(
+				ellipse at 0% 110%,
+				transparent 0 18px,
+				color-mix(in srgb, var(--c-gold) 13%, transparent) 19px,
+				transparent 20px 32px
+			),
+			var(--panel-maroon);
 	}
-	.honors_index li {
+	.honor_medal {
 		display: grid;
-		grid-template-columns: clamp(95px, 11vw, 200px) minmax(0, 1fr);
-		align-items: center;
-		gap: clamp(20px, 2.5vw, 48px);
-		padding: clamp(28px, 3vw, 58px);
-		border-top: 2px solid var(--c-gold);
-		border-bottom: 1px solid var(--c-gold);
-		background: var(--panel-paper);
-		color: var(--c-maroon-deep);
-	}
-	.honors_index .honor_champion {
-		background: var(--panel-dark);
-		color: var(--c-surface);
-	}
-	.honor_placement {
-		font: 700 clamp(26px, 2.8vw, 48px)/1.1 var(--font-heading);
-		letter-spacing: -0.04em;
-		color: var(--c-maroon);
-	}
-	.honor_champion .honor_placement {
-		font-size: clamp(16px, 1.5vw, 28px);
-		letter-spacing: -0.02em;
+		place-items: center;
+		width: 30cqi;
+		aspect-ratio: 1;
+		border: 1px solid var(--c-gold);
+		border-radius: 50%;
+		outline: 1px dashed var(--c-gold);
+		outline-offset: 5px;
+		background: var(--c-maroon-deep);
 		color: var(--c-gold-light);
-	}
-	.honor_copy {
-		display: grid;
-		gap: 12px;
-	}
-	.honor_title {
-		margin: 0;
-		font: 700 clamp(26px, 2.5vw, 48px)/1.1 var(--font-display);
-		letter-spacing: -0.035em;
-		text-wrap: balance;
-	}
-	.honor_detail {
-		font: 400 clamp(12px, 0.95vw, 17px)/1.5 var(--font-body);
+		font: 700 7.2cqi/1 var(--font-heading);
+		letter-spacing: -0.05em;
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.award_media img {
@@ -404,83 +303,8 @@
 		.award_feature:not(.award_champion) .award_media {
 			border-radius: 4px 4px 40px 4px;
 		}
-		.award_item:nth-child(5),
-		.award_item:nth-child(6) {
-			padding-top: 0;
-		}
 		.award_team {
 			font-size: 32px;
 		}
-		.honors_index {
-			grid-template-columns: 1fr;
-		}
-		.honors_index li {
-			padding: 28px 20px;
-			gap: 16px;
-		}
-	}
-	@media (max-width: 360px) {
-		.honors_index {
-			grid-template-columns: 1fr;
-		}
-	}
-
-	.photo_dialog {
-		width: 100%;
-		height: 100%;
-		max-width: none;
-		max-height: none;
-		margin: 0;
-		padding: 1.5rem;
-		border: 0;
-		background: transparent;
-		color: var(--c-ink);
-		box-sizing: border-box;
-		overscroll-behavior: contain;
-	}
-
-	.photo_dialog[open] {
-		display: grid;
-		place-items: center;
-	}
-
-	.photo_dialog::backdrop {
-		background: rgba(22, 5, 7, 0.7);
-		backdrop-filter: blur(10px);
-	}
-
-	.photo_viewer {
-		padding: clamp(20px, 2.083vw, 40px);
-	}
-
-	.photo_viewer figure {
-		margin: 0;
-	}
-
-	.photo_viewer img {
-		display: block;
-		width: 100%;
-		max-height: 60dvh;
-		object-fit: contain;
-	}
-
-	.photo_viewer figcaption {
-		padding-top: clamp(18px, 1.563vw, 30px);
-	}
-
-	.close_photo {
-		position: absolute;
-		z-index: 1;
-		top: 1.25rem;
-		right: 1.25rem;
-	}
-
-	.viewer_controls {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 24px;
-		margin-top: 20px;
-		font-variant-numeric: tabular-nums;
 	}
 </style>
