@@ -14,7 +14,6 @@
 	import { tick, untrack } from 'svelte';
 	import { countUp, reveal } from '#lib/actions/motion.ts';
 	import Footer from '#lib/components/footer.svelte';
-	import ditLogo from '#lib/assets/DIT Logo.svg';
 	import { facultyResearch, facultyResearchByYear } from '#lib/data/facultyResearch.ts';
 	import { narrativeReports } from '#lib/data/reportLinks.ts';
 
@@ -48,24 +47,133 @@
 		{
 			title: 'High-Impact Research Incentivization',
 			detail:
-				'Targets refereed dissemination in ACM, IEEE, and indexed proceedings while building co-authorship across senior and junior BSIT faculty.'
+				'Targets refereed dissemination in ACM, IEEE, and indexed proceedings while building co-authorship across senior and junior BSIT faculty.',
+			photo: {
+				src: '/internationalization/icfet-2026.webp',
+				alt: 'A faculty member presenting research at ICFET 2026',
+				caption: 'Faculty research presentation at ICFET 2026',
+				width: 912,
+				height: 409,
+				fit: 'cover'
+			}
 		},
 		{
 			title: 'Undergraduate Competition Deployment',
 			detail:
-				'Advances student-led research to international fora and applied showcases—from WCSE 2025 in Jeju Island to WURI-ranked disaster systems.'
+				'Advances student-led research to international fora and applied showcases—from WCSE 2025 in Jeju Island to WURI-ranked disaster systems.',
+			photo: {
+				src: '/internationalization/wcse-2025-jeju.webp',
+				alt: 'PUP BSIT student presenters and their CCIS advisers at WCSE 2025',
+				caption: 'BSIT presenters and CCIS advisers at WCSE 2025, Jeju Island',
+				width: 723,
+				height: 407,
+				fit: 'cover'
+			}
 		},
 		{
 			title: 'Capstone Commercialization & Standardization',
 			detail:
-				'Moves capstones, action research, and institutional systems like OWBQMS into active classroom, agency, and community deployment.'
+				'Moves capstones, action research, and institutional systems like OWBQMS into active classroom, agency, and community deployment.',
+			photo: {
+				src: '/internationalization/flood-alert-demo.webp',
+				alt: 'FloodDetectWaze app showing a flood update near PUP Sta. Mesa',
+				caption: 'FloodDetectWaze, a deployed community flood-alert system',
+				width: 720,
+				height: 1600,
+				fit: 'contain'
+			}
 		},
 		{
 			title: 'Joint Global Research Linkages',
 			detail:
-				'Aligns CCIS tracks with PDP 2023–2028, DOST HNRDA 2022–2028, and CHED SDG-Based RDI priorities across international venues.'
+				'Aligns CCIS tracks with PDP 2023–2028, DOST HNRDA 2022–2028, and CHED SDG-Based RDI priorities across international venues.',
+			photo: {
+				src: '/internationalization/ifloodsense-meeting.webp',
+				alt: 'PUP and UMPSA researchers gathered on a video call',
+				caption: 'IfloodSense joint research meeting with UMPSA',
+				width: 1919,
+				height: 860,
+				fit: 'cover'
+			}
 		}
 	];
+
+	let activeTrack = $state(0);
+	/* Continuous 0–1 scroll position through the pinned band. */
+	let trackScroll = $state(0);
+	const PIN_QUERY = '(min-height: 560px)';
+
+	/**
+	 * Pins the development-priorities band and steps through the tracks as the
+	 * reader scrolls past it. Short viewports skip the pin and keep the tabs.
+	 * @param {HTMLElement} node
+	 */
+	function trajectoryScroll(node) {
+		const total = incentiveTracks.length;
+		const media = window.matchMedia(PIN_QUERY);
+		let frame = 0;
+		const update = () => {
+			frame = 0;
+			if (!media.matches) return;
+			const rect = node.getBoundingClientRect();
+			const distance = rect.height - window.innerHeight;
+			const progress = distance > 0 ? Math.min(1, Math.max(0, -rect.top / distance)) : 0;
+			trackScroll = progress;
+			activeTrack = Math.min(total - 1, Math.floor(progress * total));
+		};
+		const schedule = () => {
+			if (!frame) frame = requestAnimationFrame(update);
+		};
+		update();
+		window.addEventListener('scroll', schedule, { passive: true });
+		window.addEventListener('resize', schedule);
+		media.addEventListener('change', schedule);
+		return {
+			destroy() {
+				cancelAnimationFrame(frame);
+				window.removeEventListener('scroll', schedule);
+				window.removeEventListener('resize', schedule);
+				media.removeEventListener('change', schedule);
+			}
+		};
+	}
+
+	/** @param {number} index */
+	function goToTrack(index) {
+		activeTrack = index;
+		const node = document.getElementById('trajectory');
+		if (!node || !window.matchMedia(PIN_QUERY).matches) return;
+		const distance = node.offsetHeight - window.innerHeight;
+		const top =
+			node.getBoundingClientRect().top +
+			window.scrollY +
+			distance * ((index + 0.5) / incentiveTracks.length);
+		const lenis = /** @type {any} */ (window).lenis;
+		if (lenis) lenis.scrollTo(top);
+		else window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+	}
+
+	/**
+	 * @param {KeyboardEvent} event
+	 * @param {number} index
+	 */
+	function onTrackKey(event, index) {
+		const total = incentiveTracks.length;
+		/** @type {Record<string, number>} */
+		const moves = {
+			ArrowRight: (index + 1) % total,
+			ArrowDown: (index + 1) % total,
+			ArrowLeft: (index - 1 + total) % total,
+			ArrowUp: (index - 1 + total) % total,
+			Home: 0,
+			End: total - 1
+		};
+		const next = moves[event.key];
+		if (next === undefined) return;
+		event.preventDefault();
+		goToTrack(next);
+		document.getElementById(`track-tab-${next}`)?.focus({ preventScroll: true });
+	}
 
 	const agendaThemes = [
 		{
@@ -216,8 +324,7 @@
 			leads: 'Domingo, Mayor, Sagum, Santos, Violeta'
 		},
 		{
-			title:
-				'Examination Management System with Test Data Bank and Test Administration Using LAN',
+			title: 'Examination Management System with Test Data Bank and Test Administration Using LAN',
 			area: 'EdTech & Innovation',
 			quarter: 'Q2 2027',
 			date: 'Jun 18, 2027',
@@ -380,7 +487,6 @@
 			}))
 	}));
 
-	let activeIncentiveIndex = $state(incentiveTracks.length - 1);
 	let selectedArea = $state('ALL');
 	let activeFacultyIndex = $state(0);
 	let facultyStripEl = $state(null);
@@ -468,55 +574,111 @@
 		</header>
 		<hr class="section_divider" />
 
-		<ol class="pillar_strip" use:reveal>
-			{#each frameworkPillars as pillar, i (pillar.num)}
-				<li class="pillar_item" style:--d={i}>
-					<span class="pillar_num" aria-hidden="true">{pillar.num}</span>
-					<h3>{pillar.title}</h3>
-					<p>{pillar.detail}</p>
-				</li>
-			{/each}
-		</ol>
+		<div class="charter">
+			<h3 class="charter_title reveal_surface" use:reveal>
+				Three pillars carry every research output.
+			</h3>
 
-		<div class="framework_detail_split reveal_surface" use:reveal={{ threshold: 0.2 }}>
-			<nav class="incentive_nav" aria-label="Research development priority tracks">
-				{#each incentiveTracks as track, index (track.title)}
-					<button
-						class="incentive_row"
-						type="button"
-						class:is_active={activeIncentiveIndex === index}
-						aria-current={activeIncentiveIndex === index ? 'true' : undefined}
-						onclick={() => (activeIncentiveIndex = index)}
-					>
-						<span>{track.title}</span>
-						<ChevronRight size={22} strokeWidth={2.5} aria-hidden="true" />
-					</button>
+			<ol class="pillar_row" use:reveal={{ threshold: 0.2 }}>
+				{#each frameworkPillars as pillar, index (pillar.num)}
+					<li class="pillar" style="--col-index: {index}">
+						<span class="pillar_num" aria-hidden="true">{pillar.num}</span>
+						<h4 class="t_card_name pillar_title">{pillar.title}</h4>
+						<p class="t_body_sm pillar_detail">{pillar.detail}</p>
+					</li>
 				{/each}
-			</nav>
+			</ol>
+		</div>
 
-			<div class="incentive_detail" aria-live="polite">
-				<img src={ditLogo} alt="" class="incentive_detail_logo" aria-hidden="true" />
-				<div class="incentive_detail_text">
-					<h3>{incentiveTracks[activeIncentiveIndex].title}</h3>
-					<p>{incentiveTracks[activeIncentiveIndex].detail}</p>
+		<div
+			class="trajectory"
+			id="trajectory"
+			style="--steps: {incentiveTracks.length}"
+			use:trajectoryScroll
+		>
+			<div class="trajectory_pin">
+				<div class="trajectory_head">
+					<h3 class="trajectory_title reveal_surface" use:reveal>
+						From the campus lab to global research linkages.
+					</h3>
+					{#if researchReport}
+						<a
+							class="policy_report report-button"
+							href={researchReport.href}
+							target="_blank"
+							rel="external noopener noreferrer"
+						>
+							<span>View Narrative Report</span>
+							<ArrowUpRight size={19} aria-hidden="true" />
+							<span class="visually_hidden">(opens in a new tab)</span>
+						</a>
+					{/if}
+				</div>
+
+				<div
+					class="trajectory_track"
+					role="tablist"
+					aria-label="Development priorities"
+					style="--progress: {activeTrack / (incentiveTracks.length - 1)}; --scroll: {trackScroll}"
+				>
+					<span class="track_rail" aria-hidden="true">
+						<span class="track_trail"></span>
+						<span class="track_fill"></span>
+					</span>
+					{#each incentiveTracks as track, index (track.title)}
+						<button
+							type="button"
+							role="tab"
+							id="track-tab-{index}"
+							class="track_stop"
+							class:is-passed={index < activeTrack}
+							aria-selected={index === activeTrack}
+							aria-controls="track-panel"
+							tabindex={index === activeTrack ? 0 : -1}
+							onclick={() => goToTrack(index)}
+							onkeydown={(event) => onTrackKey(event, index)}
+						>
+							<span class="stop_dot" aria-hidden="true"></span>
+							<span class="stop_num" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+							<span class="visually_hidden">{track.title}</span>
+						</button>
+					{/each}
+				</div>
+
+				<div
+					class="trajectory_panel"
+					role="tabpanel"
+					id="track-panel"
+					aria-labelledby="track-tab-{activeTrack}"
+					aria-live="polite"
+				>
+					{#key activeTrack}
+						{@const track = incentiveTracks[activeTrack]}
+						<div class="panel_inner">
+							<p class="panel_num" aria-hidden="true">
+								{String(activeTrack + 1).padStart(2, '0')}<span>
+									/{String(incentiveTracks.length).padStart(2, '0')}
+								</span>
+							</p>
+							<div class="panel_copy">
+								<h4 class="t_card_name panel_title">{track.title}</h4>
+								<p class="t_body panel_detail">{track.detail}</p>
+							</div>
+							<figure class="panel_photo" class:is_contain={track.photo.fit === 'contain'}>
+								<img
+									src={track.photo.src}
+									alt={track.photo.alt}
+									width={track.photo.width}
+									height={track.photo.height}
+									loading="lazy"
+								/>
+								<figcaption>{track.photo.caption}</figcaption>
+							</figure>
+						</div>
+					{/key}
 				</div>
 			</div>
 		</div>
-
-		{#if researchReport}
-			<div class="reveal_surface" use:reveal>
-				<a
-					class="narrative_link report-button"
-					href={researchReport.href}
-					target="_blank"
-					rel="external noopener noreferrer"
-				>
-					<span>View Narrative Report</span>
-					<ArrowUpRight size={19} aria-hidden="true" />
-					<span class="visually_hidden">(opens in a new tab)</span>
-				</a>
-			</div>
-		{/if}
 	</section>
 
 	<!-- ══ 2. Agenda & Governance: scroll-pinned stage + stakeholder cycle ══ -->
@@ -555,11 +717,7 @@
 
 			<ol class="agenda_chapters" use:agendaChapters>
 				{#each agendaThemes as theme, i (theme.code)}
-					<li
-						class="agenda_chapter"
-						class:active={i === agendaIndex}
-						id="agenda-{theme.code}"
-					>
+					<li class="agenda_chapter" class:active={i === agendaIndex} id="agenda-{theme.code}">
 						<p class="chapter_eyebrow">
 							Theme {theme.code} · {theme.frameworks.join(' · ')}
 						</p>
@@ -677,7 +835,11 @@
 				{/each}
 			</dl>
 
-			<section class="feature_indexation reveal_surface" aria-labelledby="indexation-title" use:reveal={{ threshold: 0.25 }}>
+			<section
+				class="feature_indexation reveal_surface"
+				aria-labelledby="indexation-title"
+				use:reveal={{ threshold: 0.25 }}
+			>
 				<div class="indexation_summary">
 					<h4 id="indexation-title">Indexed articles by year</h4>
 					<p>
@@ -717,8 +879,8 @@
 				<div class="telemetry_meta">
 					<h3 class="sub_heading">Active 2027 Research Pipeline</h3>
 					<p>
-						<strong>10 researchers</strong> driving <strong>8 studies</strong> across EdTech, Soft
-						Infrastructure, and BPO systems.
+						<strong>10 researchers</strong> driving <strong>8 studies</strong> across EdTech, Soft Infrastructure,
+						and BPO systems.
 					</p>
 				</div>
 			</div>
@@ -758,7 +920,12 @@
 			</div>
 		</div>
 
-		<div class="filter_strip reveal_surface" role="group" aria-label="Filter ongoing projects" use:reveal>
+		<div
+			class="filter_strip reveal_surface"
+			role="group"
+			aria-label="Filter ongoing projects"
+			use:reveal
+		>
 			{#each ['ALL', 'EdTech & Innovation', 'Soft Infrastructure', 'BPO & Systems'] as chip (chip)}
 				<button
 					type="button"
@@ -787,7 +954,7 @@
 			{/each}
 		</ol>
 
-<div class="impact_ledger reveal_surface" use:reveal={{ threshold: 0.2 }}>
+		<div class="impact_ledger reveal_surface" use:reveal={{ threshold: 0.2 }}>
 			<h3 class="sub_heading">Global Recognition &amp; Deployment</h3>
 
 			<div class="recognition_grid" use:reveal={{ threshold: 0.25 }}>
@@ -826,8 +993,8 @@
 					<p class="rec_card_sub">Classroom assessment, AI grading &amp; code checker</p>
 					<hr class="rec_rule" />
 					<p class="rec_card_body">
-						Rebuilt by BSIT Batch 2023 web programmer Angel Saavedra with automated violation tracking,
-						AI essay scoring, and a code checker set for January 2027.
+						Rebuilt by BSIT Batch 2023 web programmer Angel Saavedra with automated violation
+						tracking, AI essay scoring, and a code checker set for January 2027.
 					</p>
 					<div class="rec_track_list">
 						<div class="rec_track_row" style:--meter-fill="100%" style:--meter-i="0">
@@ -865,8 +1032,8 @@
 					<article class="rec_card rec_card_gold">
 						<h4 class="rec_gold_title">AI &amp; Applied Systems</h4>
 						<p class="rec_gold_body">
-							BERT document &amp; risk classification alongside 1D-CNN job tier models advancing into
-							applied evaluation.
+							BERT document &amp; risk classification alongside 1D-CNN job tier models advancing
+							into applied evaluation.
 						</p>
 					</article>
 				</div>
@@ -901,7 +1068,11 @@
 			</button>
 		</div>
 
-		<div class="faculty_repository reveal_surface" bind:this={facultyStripEl} use:reveal={{ threshold: 0.15 }}>
+		<div
+			class="faculty_repository reveal_surface"
+			bind:this={facultyStripEl}
+			use:reveal={{ threshold: 0.15 }}
+		>
 			{#each facultyRepository as researcher, index (researcher.name)}
 				{@const isOpen = activeFacultyIndex === index}
 				<div class="faculty_panel" class:is_open={isOpen} data-faculty-index={index}>
@@ -1025,8 +1196,8 @@
 		<blockquote class="award_strip reveal_surface" use:reveal>
 			<Trophy size={26} strokeWidth={1.5} aria-hidden="true" />
 			<p>
-				<strong>ICHESMET 2022 · 2nd Best Research Paper</strong> — Credit Assessment and
-				Recommendation System (CARS) using Naive Bayesian Algorithm.
+				<strong>ICHESMET 2022 · 2nd Best Research Paper</strong> — Credit Assessment and Recommendation
+				System (CARS) using Naive Bayesian Algorithm.
 			</p>
 		</blockquote>
 	</section>
@@ -1157,212 +1328,545 @@
 		margin-bottom: 1rem;
 	}
 
-	/* ── 1. Policy pillars & tracks ── */
-	.pillar_strip {
-		list-style: none;
+	/* ── 1. Policy: pillar row + campus-to-global trajectory ── */
+	.charter_title,
+	.trajectory_title {
+		margin: 0 0 clamp(2.5rem, 4.5vw, 4.5rem);
+		max-width: 18ch;
+		font-family: var(--font-display);
+		font-size: clamp(2.25rem, 4.6vw, 5rem);
+		font-weight: 800;
+		letter-spacing: -0.035em;
+		line-height: 1.02;
+		text-wrap: balance;
+	}
+
+	.charter_title {
+		color: var(--c-maroon);
+		background-image: var(--grad-title);
+		-webkit-background-clip: text;
+		background-clip: text;
+		-webkit-text-fill-color: transparent;
+	}
+
+	/* Three pillars as one ruled row of columns. */
+	.pillar_row {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: clamp(24px, 3vw, 56px);
-		margin: 0 auto clamp(48px, 5vw, 96px);
-		padding: 0;
-		max-width: 1444px;
-		border-block: 1.5px solid var(--color-maroon-deep);
-	}
-
-	.pillar_item {
-		padding-block: clamp(24px, 2.6vw, 44px);
-		transition: translate 0.45s var(--ease);
-	}
-
-	.pillar_item:hover {
-		translate: 0 -4px;
-	}
-
-	.pillar_item + .pillar_item {
-		border-inline-start: 1px solid var(--rule);
-		padding-inline-start: clamp(20px, 2.4vw, 44px);
-	}
-
-	.pillar_num {
-		display: block;
-		font-family: var(--font-display);
-		font-size: clamp(48px, 5vw, 96px);
-		font-weight: 800;
-		line-height: 0.9;
-		color: var(--c-surface);
-		-webkit-text-stroke: 2.5px var(--color-gold);
-		paint-order: stroke fill;
-		margin-bottom: 14px;
-		transition: transform 0.5s var(--spring);
-		transform-origin: left bottom;
-	}
-
-	.pillar_item:hover .pillar_num {
-		transform: scale(1.06) skewX(-3deg);
-	}
-
-	.pillar_item h3 {
 		margin: 0;
-		font-family: var(--font-heading);
-		font-size: clamp(1.05rem, 1.3vw, 1.35rem);
-		font-weight: 800;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--color-maroon);
+		padding: 0;
+		list-style: none;
+		border-top: 2px solid var(--c-maroon);
 	}
 
-	.pillar_item p {
-		margin: 12px 0 0;
-		font-family: var(--font-body);
-		font-size: clamp(0.96rem, 1.1vw, 1.12rem);
-		line-height: 1.55;
-		color: #262626;
-		max-width: 36ch;
-	}
-
-	.framework_detail_split {
-		width: min(100%, 1444px);
-		margin: 0 auto 4.25rem;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-		border-radius: 28px;
-		border: 2px solid transparent;
-		background:
-			linear-gradient(#fff, #fff) padding-box,
-			linear-gradient(0deg, #ca8106, #fac549) border-box;
-		box-shadow: 0 18px 40px rgba(0, 0, 0, 0.14);
-		overflow: hidden;
-	}
-
-	.incentive_nav {
-		display: grid;
-		grid-template-rows: repeat(4, minmax(0, 1fr));
-		background: #fff;
-	}
-
-	.incentive_row {
-		width: 100%;
-		box-sizing: border-box;
-		border: 0;
-		border-bottom: 1px solid rgba(0, 0, 0, 0.14);
-		background: #fff;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1.5rem;
-		padding: 1.15rem 1.75rem;
-		color: var(--color-maroon);
-		cursor: pointer;
-		text-align: left;
-		transition:
-			background 0.22s ease,
-			color 0.22s ease;
-	}
-
-	.incentive_row:last-child {
-		border-bottom: 0;
-	}
-
-	.incentive_row span {
-		font-family: var(--font-heading);
-		font-size: clamp(0.8rem, 0.95vw, 1rem);
-		font-weight: 800;
-		letter-spacing: 0.14em;
-		line-height: 1.4;
-		text-transform: uppercase;
-	}
-
-	.incentive_row :global(svg) {
-		flex: 0 0 auto;
-		transition: transform 0.24s var(--ease);
-	}
-
-	.incentive_row:hover {
-		background: #fcfbf7;
-	}
-
-	.incentive_row.is_active {
-		background: #fcfbf7;
-		box-shadow: inset 3px 0 0 var(--color-gold);
-	}
-
-	.incentive_row.is_active :global(svg) {
-		color: var(--color-maroon);
-		transform: translateX(4px);
-	}
-
-	.incentive_detail {
-		position: relative;
-		overflow: hidden;
-		box-sizing: border-box;
-		background: #fcfbf7;
-		border-left: 1px solid rgba(212, 155, 29, 0.28);
-		padding: 3rem 3.5rem;
+	.pillar {
 		display: flex;
 		flex-direction: column;
-		justify-content: center;
+		padding: clamp(1.75rem, 2.8vw, 2.75rem) clamp(1.25rem, 2.8vw, 3rem) 0;
 	}
 
-	.incentive_detail_logo {
-		position: absolute;
-		right: -3rem;
-		bottom: -3.5rem;
-		width: 340px;
-		height: 340px;
-		object-fit: contain;
-		opacity: 0.12;
-		pointer-events: none;
-		transition: transform 0.7s var(--ease);
+	.pillar:first-child {
+		padding-inline-start: 0;
 	}
 
-	.framework_detail_split:hover .incentive_detail_logo {
-		transform: rotate(-8deg) scale(1.05);
+	.pillar:last-child {
+		padding-inline-end: 0;
 	}
 
-	.incentive_detail_text {
-		position: relative;
-		z-index: 1;
-		animation: detail-slide 0.4s var(--ease);
+	.pillar + .pillar {
+		border-inline-start: 1px solid var(--rule);
 	}
 
-	@keyframes detail-slide {
-		from {
-			opacity: 0.2;
-			translate: 10px 0;
-		}
-		to {
-			opacity: 1;
-			translate: 0 0;
-		}
-	}
-
-	.incentive_detail h3 {
+	/* Line-height 1 plus a little block padding keeps the gradient fill from
+	   clipping the glyph tops and bottoms. */
+	.pillar_num {
+		align-self: flex-start;
+		padding-block: 0.06em;
 		font-family: var(--font-heading);
-		font-size: clamp(1.15rem, 1.6vw, 1.7rem);
+		font-size: clamp(3.5rem, 6.5vw, 7rem);
 		font-weight: 800;
-		letter-spacing: 0.1em;
-		line-height: 1.25;
-		text-transform: uppercase;
-		color: var(--color-maroon);
+		line-height: 1;
+		letter-spacing: -0.03em;
+		font-variant-numeric: tabular-nums;
+		background-image: var(--grad-gold);
+		-webkit-background-clip: text;
+		background-clip: text;
+		-webkit-text-fill-color: transparent;
+		color: var(--c-gold-dark);
+		padding-inline-end: 0.08em;
+	}
+
+	.pillar_title {
+		margin: clamp(1rem, 1.6vw, 1.5rem) 0 0;
+		color: var(--c-maroon);
+		text-wrap: balance;
+	}
+
+	.pillar_detail {
+		max-width: 40ch;
+		margin: 0.75rem 0 0;
+		color: var(--c-ink);
+		line-height: 1.6;
+	}
+
+	/* ── Trajectory band ── */
+	.trajectory {
+		position: relative;
+		isolation: isolate;
+		margin-top: clamp(5rem, 8vw, 9rem);
+		color: var(--c-surface);
+	}
+
+	.trajectory_pin {
+		position: relative;
+		padding-block: clamp(3.5rem, 6vw, 7rem);
+	}
+
+	.trajectory::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: 0 calc(50% - 50vw);
+		background:
+			radial-gradient(
+				ellipse 60% 80% at 85% 0%,
+				color-mix(in srgb, var(--c-maroon) 70%, transparent),
+				transparent 70%
+			),
+			linear-gradient(115deg, var(--c-maroon-deep), var(--c-maroon-mid));
+	}
+
+	/* Faint oversized wordmark behind the band. */
+	.trajectory_pin::after {
+		content: 'GLOBAL';
+		position: absolute;
+		z-index: -1;
+		inset: auto 0 -0.08em;
+		overflow: hidden;
+		font: 800 clamp(4rem, 13vw, 15rem) / 1 var(--font-display);
+		letter-spacing: -0.04em;
+		white-space: nowrap;
+		text-align: right;
+		color: color-mix(in srgb, var(--c-surface) 4%, transparent);
+		pointer-events: none;
+	}
+
+	.trajectory_head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 1.5rem 3rem;
+		margin-bottom: clamp(2.5rem, 4.5vw, 4.5rem);
+	}
+
+	.trajectory_title {
+		margin: 0;
+		color: var(--c-surface);
+	}
+
+	.trajectory_track {
+		position: relative;
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		margin-bottom: clamp(2.5rem, 4.5vw, 4.5rem);
+	}
+
+	.track_rail {
+		position: absolute;
+		top: 11px;
+		inset-inline: 12.5%;
+		height: 2px;
+		background: color-mix(in srgb, var(--c-surface) 26%, transparent);
+	}
+
+	.track_trail,
+	.track_fill {
+		position: absolute;
+		inset: 0;
+		transform-origin: 0 50%;
+	}
+
+	/* Faint line that follows the scroll exactly; the solid fill snaps to stops. */
+	.track_trail {
+		background: color-mix(in srgb, var(--c-gold-light) 45%, transparent);
+		transform: scaleX(var(--scroll, 0));
+	}
+
+	.track_fill {
+		background: var(--grad-gold);
+		transform-origin: 0 50%;
+		transform: scaleX(var(--progress, 0));
+		transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1);
+	}
+
+	.track_stop {
+		position: relative;
+		display: grid;
+		justify-items: center;
+		gap: 0.6rem;
+		padding: 0 0.5rem 0.5rem;
+		border: 0;
+		background: none;
+		color: color-mix(in srgb, var(--c-surface) 62%, transparent);
+		font: inherit;
+		text-align: center;
+		cursor: pointer;
+		transition: color 0.25s ease;
+	}
+
+	.stop_dot {
+		width: 24px;
+		height: 24px;
+		box-sizing: border-box;
+		border: 2px solid color-mix(in srgb, var(--c-surface) 45%, transparent);
+		border-radius: 50%;
+		background: var(--c-maroon-deep);
+		transition:
+			border-color 0.3s ease,
+			background 0.3s ease,
+			scale 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+			box-shadow 0.4s ease;
+	}
+
+	.track_stop.is-passed .stop_dot {
+		border-color: var(--c-gold);
+		background: var(--c-gold);
+		scale: 0.6;
+	}
+
+	.track_stop[aria-selected='true'] .stop_dot {
+		border-color: var(--c-gold-light);
+		background: var(--c-gold-light);
+		box-shadow: 0 0 0 8px color-mix(in srgb, var(--c-gold-light) 22%, transparent);
+	}
+
+	.stop_num {
+		font: 800 var(--fs-xl) / 1 var(--font-heading);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.track_stop[aria-selected='true'] {
+		color: var(--c-surface);
+	}
+
+	.track_stop[aria-selected='true'] .stop_num {
+		color: var(--c-gold-light);
+	}
+
+	.trajectory_track {
+		padding-bottom: 0;
+	}
+
+	.track_stop:hover {
+		color: var(--c-surface);
+	}
+
+	.track_stop:focus-visible,
+	.policy_report:focus-visible {
+		outline: 2px solid var(--c-gold-light);
+		outline-offset: 6px;
+	}
+
+	.trajectory_panel {
+		border-top: 1px solid color-mix(in srgb, var(--c-surface) 26%, transparent);
+		padding-top: clamp(2rem, 3.5vw, 3.5rem);
+	}
+
+	.panel_inner {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) minmax(0, 0.95fr);
+		gap: clamp(1.5rem, 3.5vw, 4rem);
+		align-items: start;
+	}
+
+	.panel_num {
+		margin: 0;
+		padding-block: 0.06em;
+		font: 800 clamp(5rem, 10vw, 11rem) / 1 var(--font-heading);
+		letter-spacing: -0.05em;
+		font-variant-numeric: tabular-nums;
+		background-image: var(--grad-gold);
+		-webkit-background-clip: text;
+		background-clip: text;
+		-webkit-text-fill-color: transparent;
+		color: var(--c-gold-light);
+		padding-inline-end: 0.08em;
+	}
+
+	.panel_num span {
+		font-size: 0.28em;
+		letter-spacing: 0;
+		-webkit-text-fill-color: color-mix(in srgb, var(--c-surface) 55%, transparent);
+	}
+
+	.panel_title {
+		margin: 0;
+		color: var(--c-surface);
+		text-wrap: balance;
+	}
+
+	.panel_detail {
+		max-width: 52ch;
+		margin: 1rem 0 0;
+		font-size: var(--fs-sm);
+		line-height: 1.6;
+		color: color-mix(in srgb, var(--c-surface) 88%, transparent);
+	}
+
+	.panel_photo {
 		margin: 0;
 	}
 
-	.incentive_detail p {
-		font-family: var(--font-body);
-		font-size: clamp(1rem, 1.2vw, 1.25rem);
-		line-height: 1.55;
-		margin: 1.4rem 0 0;
-		max-width: 56ch;
-		color: #242424;
+	.panel_photo img {
+		display: block;
+		width: 100%;
+		aspect-ratio: 16 / 10;
+		height: auto;
+		object-fit: cover;
+		border-bottom: 4px solid var(--c-gold);
+		background: color-mix(in srgb, #000 30%, var(--c-maroon-deep));
 	}
 
-	.narrative_link {
-		display: flex;
-		width: min(100%, clamp(18rem, 28vw, 26rem));
-		min-height: clamp(3.25rem, 4.75vw, 4.25rem);
-		justify-content: center;
-		margin-inline: auto;
-		font-size: clamp(1rem, 1.35vw, 1.25rem);
+	.panel_photo.is_contain img {
+		object-fit: contain;
+		padding-block: 0.75rem;
+		box-sizing: border-box;
+	}
+
+	.panel_photo figcaption {
+		margin-top: 0.75rem;
+		font: italic 0.95rem / 1.45 var(--font-body);
+		color: color-mix(in srgb, var(--c-surface) 75%, transparent);
+	}
+
+	.policy_report {
+		flex-shrink: 0;
+	}
+
+	/* Pinned mode: the band holds still for one viewport while the page scrolls
+	   through one stretch per priority. */
+	@media (min-height: 560px) {
+		.trajectory {
+			height: calc(100svh + (var(--steps) - 1) * 70svh);
+		}
+
+		.trajectory_pin {
+			position: sticky;
+			top: 0;
+			display: flex;
+			flex-direction: column;
+			height: 100svh;
+			box-sizing: border-box;
+			padding-block: clamp(1.5rem, 7svh, 4.5rem);
+			overflow: hidden;
+		}
+
+		.trajectory_head {
+			margin-bottom: clamp(1.5rem, 5svh, 3.5rem);
+		}
+
+		.trajectory_title {
+			font-size: clamp(1.9rem, min(3.8vw, 6svh), 4rem);
+			max-width: 22ch;
+		}
+
+		.trajectory_track {
+			margin-bottom: clamp(1.25rem, 4svh, 3rem);
+		}
+
+		.trajectory_panel {
+			flex: 1;
+			min-height: 0;
+			padding-top: clamp(1.25rem, 4svh, 3rem);
+		}
+
+		.panel_num {
+			font-size: clamp(4rem, min(10vw, 17svh), 11rem);
+		}
+
+		.panel_photo img {
+			max-height: 36svh;
+		}
+	}
+
+	@media (max-width: 1180px) {
+		.panel_inner {
+			grid-template-columns: auto minmax(0, 1fr);
+		}
+
+		.panel_photo {
+			grid-column: 1 / -1;
+			max-width: 40rem;
+		}
+	}
+
+	@media (max-width: 860px) {
+		.pillar_row {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.pillar {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			column-gap: 1.25rem;
+			padding: 1.75rem 0;
+		}
+
+		.pillar + .pillar {
+			border-inline-start: 0;
+			border-top: 1px solid var(--rule);
+		}
+
+		.pillar_num {
+			grid-row: 1 / 3;
+			font-size: clamp(2.75rem, 12vw, 4.5rem);
+		}
+
+		.pillar_title {
+			margin-top: 0.2rem;
+			overflow-wrap: anywhere;
+		}
+
+		.panel_inner {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 1.25rem;
+		}
+
+		.panel_num {
+			font-size: clamp(4rem, 20vw, 6rem);
+		}
+	}
+
+	@media (max-width: 860px) and (min-height: 560px) {
+		.panel_num {
+			display: none;
+		}
+
+		.panel_inner {
+			gap: 1rem;
+		}
+
+		.panel_detail {
+			margin-top: 0.6rem;
+			font-size: 0.95rem;
+		}
+
+		.panel_photo img {
+			max-height: 24svh;
+		}
+
+		.panel_photo figcaption {
+			margin-top: 0.5rem;
+			font-size: 0.85rem;
+		}
+	}
+
+	@media (max-width: 560px) and (min-height: 560px) {
+		.trajectory_pin {
+			padding-block: clamp(1.25rem, 4svh, 2.5rem);
+		}
+
+		.trajectory_head {
+			gap: 1rem;
+			margin-bottom: clamp(1rem, 3svh, 2rem);
+		}
+
+		.trajectory_title {
+			font-size: clamp(1.6rem, 7.5vw, 2.1rem);
+		}
+
+		.panel_title {
+			font-size: 1.2rem;
+		}
+
+		/* The photo takes whatever height is left so the band always fits. */
+		.trajectory_panel,
+		.panel_inner,
+		.panel_photo {
+			display: flex;
+			flex-direction: column;
+			min-height: 0;
+		}
+
+		.panel_inner {
+			flex: 1;
+			align-items: stretch;
+		}
+
+		.panel_photo {
+			flex: 0 1 auto;
+		}
+
+		.panel_photo img {
+			flex: 0 1 auto;
+			min-height: 0;
+			height: 22svh;
+			max-height: none;
+			aspect-ratio: auto;
+		}
+
+		/* The image's alt text still describes it; the caption is cut for room. */
+		.panel_photo figcaption {
+			display: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.track_fill,
+		.stop_dot {
+			transition: none;
+		}
+	}
+
+	@media (max-width: 560px) {
+		.stop_num {
+			font-size: 1rem;
+		}
+
+		.track_stop {
+			padding-inline: 0.15rem;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.pillar_row:global(.reveal-pending) {
+			border-top-color: transparent;
+		}
+
+		.pillar_row:global(.reveal-pending) .pillar {
+			opacity: 0;
+		}
+
+		.pillar_row:global(.reveal-pending.is-revealed) {
+			border-top-color: var(--c-maroon);
+			transition: border-color 0.6s ease;
+		}
+
+		.pillar_row:global(.reveal-pending.is-revealed) .pillar {
+			opacity: 1;
+			animation: metric-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+			animation-delay: calc(0.1s + var(--col-index) * 0.14s);
+		}
+
+		.panel_inner > * {
+			animation: metric-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+		}
+
+		.panel_inner > :nth-child(2) {
+			animation-delay: 0.07s;
+		}
+
+		.panel_inner > :nth-child(3) {
+			animation-delay: 0.14s;
+		}
+	}
+
+	@media (forced-colors: active) {
+		.track_stop[aria-selected='true'] .stop_dot {
+			forced-color-adjust: none;
+			background: Highlight;
+		}
 	}
 
 	/* ── 2. Scroll-pinned Agenda Stage + Chapters ── */
@@ -2258,7 +2762,7 @@
 		color: #444;
 	}
 
-/* ── Global Recognition: Planning & QA Inspired Card Grid ── */
+	/* ── Global Recognition: Planning & QA Inspired Card Grid ── */
 	.impact_ledger {
 		width: min(100%, 1444px);
 		margin: 0 auto;
@@ -3142,7 +3646,6 @@
 	}
 
 	@media (max-width: 920px) {
-		.pillar_strip,
 		.governance_hub,
 		.telemetry_visuals,
 		.recognition_ledger,
@@ -3163,13 +3666,6 @@
 		.recognition_stat::after {
 			left: 0;
 			right: 0;
-		}
-
-		.pillar_item + .pillar_item {
-			border-inline-start: 0;
-			border-block-start: 1px solid var(--rule);
-			padding-inline-start: 0;
-			padding-top: 1.5rem;
 		}
 
 		.agenda_story {
@@ -3249,17 +3745,6 @@
 			flex: 1 1 auto;
 			height: 19rem;
 			padding: 1.25rem 1.1rem;
-		}
-	}
-
-	@media (max-width: 900px) {
-		.framework_detail_split {
-			grid-template-columns: 1fr;
-		}
-
-		.incentive_detail {
-			border-left: 0;
-			border-top: 2px solid rgba(202, 129, 6, 0.55);
 		}
 	}
 
@@ -3357,22 +3842,6 @@
 			margin: 1.75rem 0 3rem;
 		}
 
-		.incentive_row {
-			min-height: 64px;
-			gap: 1rem;
-			padding: 0.9rem 1rem;
-		}
-
-		.incentive_row span {
-			font-size: 0.78rem;
-			letter-spacing: 0.14em;
-			line-height: 1.35;
-		}
-
-		.incentive_detail {
-			padding: 1.75rem 1.25rem;
-		}
-
 		.productivity_section,
 		.agenda_section,
 		.pipeline_section {
@@ -3389,10 +3858,6 @@
 		.content_section {
 			padding-left: 4rem;
 			padding-right: 4rem;
-		}
-
-		.incentive_detail {
-			padding: 2.5rem 2.25rem;
 		}
 	}
 
@@ -3420,7 +3885,6 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.incentive_row :global(svg),
 		.feature_figure::after,
 		.feature_figure_value,
 		.recognition_stat::after,
@@ -3445,10 +3909,6 @@
 		.agenda_chapter,
 		.ladder_bar,
 		.cycle_node,
-		.pillar_item,
-		.pillar_num,
-		.incentive_detail_logo,
-		.incentive_detail_text,
 		.award_strip {
 			transition: none !important;
 			animation: none !important;
@@ -3488,20 +3948,6 @@
 		}
 
 		.project_row.reveal_row:global(.is-revealed) {
-			opacity: 1;
-			translate: 0 0;
-		}
-
-		.pillar_strip:global(.reveal-pending) .pillar_item {
-			opacity: 0;
-			translate: 0 20px;
-			transition:
-				opacity 0.6s ease,
-				translate 0.8s var(--ease);
-			transition-delay: calc(var(--d, 0) * 110ms);
-		}
-
-		.pillar_strip:global(.is-revealed) .pillar_item {
 			opacity: 1;
 			translate: 0 0;
 		}
