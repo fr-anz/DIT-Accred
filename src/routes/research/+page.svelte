@@ -11,7 +11,7 @@
 		ShieldCheck,
 		Trophy
 	} from '@lucide/svelte';
-	import { tick, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { countUp, reveal } from '#lib/actions/motion.ts';
 	import Footer from '#lib/components/footer.svelte';
 	import { facultyResearch, facultyResearchByYear } from '#lib/data/facultyResearch.ts';
@@ -379,42 +379,120 @@
 		}
 	];
 
-	const areaBreakdown = [
-		{ name: 'Educational Technology & Innovation', count: 4, share: 100, peak: true },
-		{ name: 'Soft Infrastructure', count: 2, share: 50, peak: false },
-		{ name: 'Business Processing & Outsourcing', count: 2, share: 50, peak: false },
-		{ name: 'Communication & Society', count: 0, share: 0, peak: false },
-		{ name: 'Green Technology', count: 0, share: 0, peak: false }
+	/* ── Ongoing projects: 2027 calendar ── */
+	const MONTHS = [
+		'Jan',
+		'Feb',
+		'Mar',
+		'Apr',
+		'May',
+		'Jun',
+		'Jul',
+		'Aug',
+		'Sep',
+		'Oct',
+		'Nov',
+		'Dec'
 	];
-
-	const q2027Breakdown = [
-		{ q: 'Q1', count: 1, height: 33 },
-		{ q: 'Q2', count: 3, height: 100 },
-		{ q: 'Q3', count: 2, height: 67 },
-		{ q: 'Q4', count: 2, height: 67 }
+	const MONTH_NAMES = [
+		'January',
+		'February',
+		'March',
+		'April',
+		'May',
+		'June',
+		'July',
+		'August',
+		'September',
+		'October',
+		'November',
+		'December'
 	];
+	const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-	const recognitionHighlights = [
+	const researchAreas = [
+		{ key: 'EdTech & Innovation', name: 'Educational Technology & Innovation', tone: 'maroon' },
+		{ key: 'Soft Infrastructure', name: 'Soft Infrastructure', tone: 'gold' },
+		{ key: 'BPO & Systems', name: 'Business Processing & Outsourcing', tone: 'ink' }
+	].map((area) => ({
+		...area,
+		count: ongoingProjects.filter((project) => project.area === area.key).length
+	}));
+
+	/** @param {string} key */
+	const areaTone = (key) => researchAreas.find((area) => area.key === key)?.tone ?? 'ink';
+
+	const projectSchedule = ongoingProjects
+		.map((project) => {
+			const [monthName, dayText] = project.date.replace(',', '').split(' ');
+			const month = MONTHS.indexOf(monthName);
+			const day = Number(dayText);
+			const time = Date.UTC(2027, month, day);
+			const weekday = WEEKDAYS[new Date(time).getUTCDay()];
+			return { ...project, month, day, time, weekday, monthName, tone: areaTone(project.area) };
+		})
+		.sort((a, b) => a.time - b.time)
+		.map((project, index) => ({
+			...project,
+			num: String(index + 1).padStart(2, '0'),
+			iso: `2027-${String(project.month + 1).padStart(2, '0')}-${String(project.day).padStart(2, '0')}`
+		}));
+
+	const monthStrip = MONTHS.map((name, month) => ({
+		name,
+		month,
+		full: MONTH_NAMES[month],
+		projects: projectSchedule.filter((project) => project.month === month)
+	}));
+
+	const researcherCount = 10;
+
+	const recognitions = [
 		{
 			metric: '#65',
-			title: 'RESBAC & FLOODDETECTWAZE (I-DRIM)',
-			note: 'WURI 2025 global ranking · Cooperative & disaster resilience',
+			context: 'WURI 2025 global ranking',
+			title: 'RESBAC & FloodDetectWaze (I-DRIM)',
 			detail:
-				'Ranked 65th globally in Research Representative Project—pairing BSIT’s RESBAC and BSCS’s FloodDetectWaze with cooperative e-commerce and Palayan crop-loss forecasting.'
+				'Ranked 65th globally in Research Representative Project—pairing BSIT’s RESBAC and BSCS’s FloodDetectWaze with cooperative e-commerce and Palayan crop-loss forecasting.',
+			pairs: [
+				{ term: 'RESBAC', note: 'BSIT cooperative' },
+				{ term: 'I-DRIM', note: 'Disaster resilience' }
+			]
 		},
 		{
 			metric: '2025',
-			title: 'OWBQMS PHASE 2 DEPLOYMENT',
-			note: 'Classroom assessment, AI grading & code checker',
+			context: 'Deployment track',
+			title: 'OWBQMS Phase 2 Deployment',
 			detail:
-				'Rebuilt by BSIT Batch 2023 web programmer Angel Saavedra with automated violation tracking, AI essay scoring, and a code checker set for January 2027.'
+				'Rebuilt by BSIT Batch 2023 web programmer Angel Saavedra with automated violation tracking, AI essay scoring, and a code checker set for January 2027.',
+			meters: [
+				{ label: 'Automated violation tracking', fill: 100 },
+				{ label: 'AI essay scoring', fill: 85 },
+				{ label: 'Code checker (Jan 2027)', fill: 72 }
+			]
 		},
 		{
 			metric: 'WCSE',
-			title: 'STUDENT & FACULTY RESEARCH AWARDS',
-			note: 'Jeju 2025 presenters, ICCCM 2023 & ICHESMET 2022',
+			context: 'International fora',
+			title: 'Student & Faculty Research Awards',
 			detail:
-				'BSIT student presenters in Jeju Island (BERT document classification, BERT/DistilBERT risk classification, 1D-CNN job tier classification), ICCCM 2023 Best Presentation, and ICHESMET 2022 2nd Place Best Paper.'
+				'Jeju 2025 presenters, ICCCM 2023 Best Presentation, and ICHESMET 2022 2nd Place Best Paper.',
+			pairs: [
+				{ term: 'Jeju 2025', note: 'WCSE presenters' },
+				{ term: 'ICCCM 2023', note: 'Best Presentation' },
+				{ term: 'ICHESMET 2022', note: '2nd Place Best Paper' }
+			]
+		},
+		{
+			metric: 'AI',
+			context: 'Applied systems',
+			title: 'AI & Applied Systems',
+			detail:
+				'BERT document & risk classification alongside 1D-CNN job tier models advancing into applied evaluation.',
+			pairs: [
+				{ term: 'BERT', note: 'Document & risk classification' },
+				{ term: '1D-CNN', note: 'Job tier models' }
+			]
 		}
 	];
 
@@ -488,14 +566,49 @@
 	}));
 
 	let selectedArea = $state('ALL');
+	/* Set on the client only, so the server render and hydration agree. */
+	let now = $state(/** @type {number | null} */ (null));
+	onMount(() => {
+		now = Date.now();
+	});
+
+	const nextMilestone = $derived.by(() => {
+		const today = now;
+		if (today === null) return projectSchedule[0];
+		return (
+			projectSchedule.find((project) => project.time >= today) ??
+			projectSchedule.at(-1) ??
+			projectSchedule[0]
+		);
+	});
+	const daysToNext = $derived(
+		now === null ? null : Math.ceil((nextMilestone.time - now) / 86_400_000)
+	);
+
+	const calendarMonths = $derived(
+		monthStrip
+			.map((month) => ({
+				...month,
+				projects: month.projects.filter(
+					(project) => selectedArea === 'ALL' || project.area === selectedArea
+				)
+			}))
+			.filter((month) => month.projects.length)
+	);
+
+	/** @param {number} month */
+	async function jumpToMonth(month) {
+		if (!calendarMonths.some((entry) => entry.month === month)) {
+			selectedArea = 'ALL';
+			await tick();
+		}
+		document.getElementById(`calendar-month-${month}`)?.scrollIntoView({
+			behavior: prefersReducedMotion() ? 'instant' : 'smooth',
+			block: 'start'
+		});
+	}
 	let activeFacultyIndex = $state(0);
 	let facultyStripEl = $state(null);
-
-	const visibleProjects = $derived(
-		selectedArea === 'ALL'
-			? ongoingProjects
-			: ongoingProjects.filter((project) => project.area === selectedArea)
-	);
 
 	const toggleFacultyCard = (index) => {
 		if (activeFacultyIndex === index) return;
@@ -865,7 +978,7 @@
 		</article>
 	</section>
 
-	<!-- ══ 4. Ongoing Projects & Impact: telemetry + timeline cadence + global recognition ══ -->
+	<!-- ══ 4. Ongoing Projects & Impact: year strip + next milestone + calendar + recognition ══ -->
 	<section class="content_section pipeline_section" id="ongoing-projects">
 		<header class="section_header reveal_surface" use:reveal>
 			<Layers size={26} strokeWidth={1.5} class="section_icon maroon" />
@@ -873,171 +986,227 @@
 		</header>
 		<hr class="section_divider" />
 
-		<div class="telemetry_band" use:reveal={{ threshold: 0.2 }}>
-			<div class="telemetry_hero">
-				<span class="telemetry_giant" aria-hidden="true">08</span>
-				<div class="telemetry_meta">
-					<h3 class="sub_heading">Active 2027 Research Pipeline</h3>
-					<p>
-						<strong>10 researchers</strong> driving <strong>8 studies</strong> across EdTech, Soft Infrastructure,
-						and BPO systems.
+		<div class="pipeline_head" use:reveal={{ threshold: 0.25 }}>
+			<div class="pipeline_lede">
+				<h3 class="pipeline_title">Eight studies, one research year.</h3>
+				<p class="t_body pipeline_summary">
+					{researcherCount} researchers take the 2027 pipeline from March to December, led by educational
+					technology and backed by soft infrastructure and business-process work.
+				</p>
+			</div>
+			<dl class="pipeline_stats">
+				<div>
+					<dt>Studies on the 2027 calendar</dt>
+					<dd>{String(projectSchedule.length).padStart(2, '0')}</dd>
+				</div>
+				<div>
+					<dt>Researchers involved</dt>
+					<dd>{researcherCount}</dd>
+				</div>
+				<div>
+					<dt>CCIS research tracks</dt>
+					<dd>{String(researchAreas.length).padStart(2, '0')}</dd>
+				</div>
+			</dl>
+		</div>
+
+		<nav class="year_strip" aria-label="Jump to a month in the 2027 calendar" use:reveal>
+			<ol>
+				{#each monthStrip as month (month.month)}
+					<li
+						class="strip_month"
+						class:has_work={month.projects.length > 0}
+						class:is_next={month.month === nextMilestone.month}
+						style="--m: {month.month}"
+					>
+						{#if month.projects.length}
+							<button
+								type="button"
+								aria-label="{month.full}: {month.projects.length} {month.projects.length === 1
+									? 'study'
+									: 'studies'}"
+								onclick={() => jumpToMonth(month.month)}
+							>
+								<span class="strip_name">{month.name}</span>
+								<span class="strip_dots" aria-hidden="true">
+									{#each month.projects as project (project.num)}
+										<span class="strip_dot"></span>
+									{/each}
+								</span>
+							</button>
+						{:else}
+							<span class="strip_name">{month.name}</span>
+						{/if}
+					</li>
+				{/each}
+			</ol>
+		</nav>
+
+		<article class="next_band" aria-labelledby="next-title">
+			<div class="next_inner">
+				<div class="next_when">
+					<p class="next_label">
+						{daysToNext !== null && daysToNext < 0 ? 'Latest milestone' : 'Next milestone'}
+					</p>
+					<p class="next_date">
+						<time datetime={nextMilestone.iso}>
+							<span class="next_day">{nextMilestone.day}</span>
+							<span class="next_month">{MONTH_NAMES[nextMilestone.month]} 2027</span>
+						</time>
+					</p>
+					{#if daysToNext !== null && daysToNext >= 0}
+						<p class="next_countdown">
+							<strong>{daysToNext}</strong>
+							{daysToNext === 1 ? 'day' : 'days'} to go
+						</p>
+					{/if}
+				</div>
+				<div class="next_body">
+					<h4 class="next_title" id="next-title">{nextMilestone.title}</h4>
+					<p class="next_meta" data-tone={nextMilestone.tone}>
+						<span class="area_swatch" aria-hidden="true"></span>
+						<span>{nextMilestone.area}</span>
+						<span class="next_sep" aria-hidden="true"></span>
+						<span>Led by {nextMilestone.leads}</span>
 					</p>
 				</div>
 			</div>
+		</article>
 
-			<div class="telemetry_visuals">
-				<div class="domain_spectrum">
-					<span class="mini_label">Domain Distribution</span>
-					<ul class="spectrum_list">
-						{#each areaBreakdown as row, i (row.name)}
-							<li class="spectrum_item" style:--w="{row.share}%" style:--d={i}>
-								<div class="spectrum_head">
-									<span>{row.name}</span>
-									<strong class="spectrum_num">{row.count}</strong>
-								</div>
-								<div class="spectrum_rail">
-									<span class="spectrum_fill" class:is_peak={row.peak}></span>
-								</div>
-							</li>
-						{/each}
-					</ul>
+		<div class="cal">
+			<div class="cal_head">
+				<h3 class="cal_title">The full 2027 calendar</h3>
+				<div class="area_tabs" role="group" aria-label="Filter the calendar by research area">
+					<button
+						type="button"
+						class="area_tab"
+						aria-pressed={selectedArea === 'ALL'}
+						onclick={() => (selectedArea = 'ALL')}
+					>
+						All <span class="area_tab_count">{projectSchedule.length}</span>
+					</button>
+					{#each researchAreas as area (area.key)}
+						<button
+							type="button"
+							class="area_tab"
+							data-tone={area.tone}
+							aria-pressed={selectedArea === area.key}
+							onclick={() => (selectedArea = area.key)}
+						>
+							<span class="area_swatch" aria-hidden="true"></span>
+							{area.key}
+							<span class="area_tab_count">{area.count}</span>
+						</button>
+					{/each}
 				</div>
+			</div>
 
-				<div class="quarter_cadence">
-					<span class="mini_label">2027 Quarterly Cadence</span>
-					<ol class="cadence_track">
-						{#each q2027Breakdown as item, qi (item.q)}
-							<li class="cadence_stop" class:is_peak={item.count === 3} style:--d={qi}>
-								<span class="cadence_count">{item.count}</span>
-								<div class="cadence_well" aria-hidden="true">
-									<span class="cadence_fill" style:--h="{item.height}%"></span>
-								</div>
-								<span class="cadence_q">{item.q}</span>
-							</li>
-						{/each}
-					</ol>
-				</div>
+			<div class="cal_months">
+				{#each calendarMonths as month (month.month)}
+					<section
+						class="cal_month"
+						id="calendar-month-{month.month}"
+						aria-labelledby="calendar-month-name-{month.month}"
+					>
+						<h4 class="cal_month_name" id="calendar-month-name-{month.month}">
+							{month.full}
+							<span class="cal_month_count">
+								{month.projects.length}
+								{month.projects.length === 1 ? 'study' : 'studies'}
+							</span>
+						</h4>
+						<ol class="cal_items">
+							{#each month.projects as project (project.num)}
+								<li
+									class="cal_item"
+									class:is_next={project.num === nextMilestone.num}
+									data-tone={project.tone}
+								>
+									<time class="cal_day" datetime={project.iso}>
+										<span class="cal_day_num">{project.day}</span>
+										<span class="cal_weekday">{project.weekday}</span>
+									</time>
+									<div class="cal_body">
+										<h5 class="cal_item_title">{project.title}</h5>
+										<p class="cal_meta">
+											<span class="area_swatch" aria-hidden="true"></span>
+											<span>{project.area}</span>
+											<span class="next_sep" aria-hidden="true"></span>
+											<span>Led by {project.leads}</span>
+										</p>
+									</div>
+								</li>
+							{/each}
+						</ol>
+					</section>
+				{/each}
 			</div>
 		</div>
 
-		<div
-			class="filter_strip reveal_surface"
-			role="group"
-			aria-label="Filter ongoing projects"
-			use:reveal
-		>
-			{#each ['ALL', 'EdTech & Innovation', 'Soft Infrastructure', 'BPO & Systems'] as chip (chip)}
-				<button
-					type="button"
-					class="chip_btn"
-					class:active={selectedArea === chip}
-					onclick={() => (selectedArea = chip)}
-				>
-					{chip === 'ALL' ? 'All (8)' : chip}
-				</button>
-			{/each}
-		</div>
+		<div class="impact">
+			<h3 class="impact_heading reveal_surface" use:reveal>Recognized abroad, deployed at home.</h3>
 
-		<ol class="project_list">
-			{#each visibleProjects as proj, i (proj.title)}
-				<li class="project_row reveal_row" use:reveal style:--d={i}>
-					<span class="proj_idx" aria-hidden="true">0{i + 1}</span>
-					<div class="proj_main">
-						<h4>{proj.title}</h4>
-						<p class="proj_leads">{proj.leads}</p>
-					</div>
-					<div class="proj_meta">
-						<span class="proj_area">{proj.area}</span>
-						<time>{proj.date}</time>
-					</div>
-				</li>
-			{/each}
-		</ol>
-
-		<div class="impact_ledger reveal_surface" use:reveal={{ threshold: 0.2 }}>
-			<h3 class="sub_heading">Global Recognition &amp; Deployment</h3>
-
-			<div class="recognition_grid" use:reveal={{ threshold: 0.25 }}>
-				<!-- Card 1: WURI 2025 -->
-				<article class="rec_card rec_card_light" style:--rec-i="0">
-					<div class="rec_card_top">
-						<span class="rec_badge">WURI 2025 GLOBAL RANKING</span>
-						<span class="rec_hero_stat">#65</span>
-					</div>
-					<h4 class="rec_card_title">RESBAC &amp; FLOODDETECTWAZE (I-DRIM)</h4>
-					<p class="rec_card_sub">Cooperative &amp; disaster resilience</p>
-					<hr class="rec_rule" />
-					<p class="rec_card_body">
-						Ranked 65th globally in Research Representative Project—pairing BSIT’s RESBAC and BSCS’s
-						FloodDetectWaze with cooperative e-commerce and Palayan crop-loss forecasting.
-					</p>
-					<div class="rec_mini_grid">
-						<div class="rec_mini_tile">
-							<strong>RESBAC</strong>
-							<span>BSIT Cooperative</span>
-						</div>
-						<div class="rec_mini_tile">
-							<strong>I-DRIM</strong>
-							<span>Disaster Resilience</span>
-						</div>
-					</div>
-				</article>
-
-				<!-- Card 2: OWBQMS Phase 2 -->
-				<article class="rec_card rec_card_light" style:--rec-i="1">
-					<div class="rec_card_top">
-						<span class="rec_badge">DEPLOYMENT TRACK</span>
-						<span class="rec_hero_stat">2025</span>
-					</div>
-					<h4 class="rec_card_title">OWBQMS PHASE 2 DEPLOYMENT</h4>
-					<p class="rec_card_sub">Classroom assessment, AI grading &amp; code checker</p>
-					<hr class="rec_rule" />
-					<p class="rec_card_body">
-						Rebuilt by BSIT Batch 2023 web programmer Angel Saavedra with automated violation
-						tracking, AI essay scoring, and a code checker set for January 2027.
-					</p>
-					<div class="rec_track_list">
-						<div class="rec_track_row" style:--meter-fill="100%" style:--meter-i="0">
-							<span>AUTOMATED VIOLATION TRACKING</span>
-							<div class="rec_meter"><span></span></div>
-						</div>
-						<div class="rec_track_row" style:--meter-fill="85%" style:--meter-i="1">
-							<span>AI ESSAY SCORING</span>
-							<div class="rec_meter"><span></span></div>
-						</div>
-						<div class="rec_track_row" style:--meter-fill="72%" style:--meter-i="2">
-							<span>CODE CHECKER (JAN 2027)</span>
-							<div class="rec_meter"><span></span></div>
-						</div>
-					</div>
-				</article>
-
-				<!-- Column 3: Stacked Maroon + Gold Recognition Cards -->
-				<div class="rec_side_stack" style:--rec-i="2">
-					<article class="rec_card rec_card_maroon">
-						<span class="rec_kicker_light">INTERNATIONAL FORA</span>
-						<div class="rec_side_stat">WCSE</div>
-						<h4 class="rec_side_title">Student &amp; Faculty Research Awards</h4>
-						<p class="rec_side_body">
-							Jeju 2025 presenters, ICCCM 2023 Best Presentation, and ICHESMET 2022 2nd Place Best
-							Paper.
+			{#each recognitions.slice(0, 1) as lead (lead.title)}
+				<div class="wuri" use:reveal={{ threshold: 0.2 }}>
+					<div class="wuri_rank">
+						<p class="wuri_number" aria-hidden="true">{lead.metric}</p>
+						<p class="wuri_caption">
+							in the world, <strong>WURI 2025</strong> Research Representative Project
 						</p>
-						<div class="rec_tags">
-							<span>JEJU '25</span>
-							<span>ICCCM</span>
-							<span>ICHESMET</span>
-						</div>
-					</article>
-
-					<article class="rec_card rec_card_gold">
-						<h4 class="rec_gold_title">AI &amp; Applied Systems</h4>
-						<p class="rec_gold_body">
-							BERT document &amp; risk classification alongside 1D-CNN job tier models advancing
-							into applied evaluation.
-						</p>
-					</article>
+					</div>
+					<div class="wuri_copy">
+						<h4 class="t_card_name wuri_title">{lead.title}</h4>
+						<p class="t_body_sm wuri_detail">{lead.detail}</p>
+						{#if lead.pairs}
+							<dl class="wuri_pairs">
+								{#each lead.pairs as pair (pair.term)}
+									<div>
+										<dt>{pair.term}</dt>
+										<dd>{pair.note}</dd>
+									</div>
+								{/each}
+							</dl>
+						{/if}
+					</div>
+					<figure class="wuri_phone">
+						<img
+							src="/internationalization/flood-alert-demo.webp"
+							alt="FloodDetectWaze app showing a flood update near PUP Sta. Mesa"
+							width="720"
+							height="1600"
+							loading="lazy"
+						/>
+						<figcaption>FloodDetectWaze, part of the I-DRIM entry</figcaption>
+					</figure>
 				</div>
-			</div>
+			{/each}
+
+			<ol class="impact_row" use:reveal={{ threshold: 0.2 }}>
+				{#each recognitions.slice(1) as item, index (item.title)}
+					<li class="impact_item" style="--i: {index}">
+						<p class="impact_metric" aria-hidden="true">{item.metric}</p>
+						<p class="impact_context">{item.context}</p>
+						<h4 class="impact_title">{item.title}</h4>
+						<p class="impact_detail">{item.detail}</p>
+						{#if item.meters}
+							<ul class="impact_meters">
+								{#each item.meters as meter, mi (meter.label)}
+									<li style="--fill: {meter.fill}%; --meter-i: {mi}">
+										<span>{meter.label}</span>
+										<span class="impact_meter" aria-hidden="true"><span></span></span>
+									</li>
+								{/each}
+							</ul>
+						{:else if item.pairs}
+							<ul class="impact_tags">
+								{#each item.pairs as pair (pair.term)}
+									<li><strong>{pair.term}</strong> {pair.note}</li>
+								{/each}
+							</ul>
+						{/if}
+					</li>
+				{/each}
+			</ol>
 		</div>
 	</section>
 
@@ -2474,628 +2643,853 @@
 		color: var(--color-maroon);
 	}
 
-	/* ── 4. Ongoing Projects & Impact ── */
-	.telemetry_band {
-		width: min(100%, 1444px);
-		margin: 0 auto 3rem;
-		border-block: 1.5px solid var(--color-maroon-deep);
-		padding-block: clamp(2rem, 3.5vw, 3.25rem);
-		display: grid;
-		gap: clamp(2rem, 3.5vw, 3.5rem);
+	/* ── 4. Ongoing Projects & Impact: year strip, next milestone, calendar, recognition ── */
+	[data-tone='maroon'] {
+		--tone: var(--c-maroon);
 	}
 
-	.telemetry_hero {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: clamp(1rem, 3vw, 2.5rem);
+	[data-tone='gold'] {
+		--tone: var(--c-gold);
 	}
 
-	.telemetry_giant {
+	[data-tone='ink'] {
+		--tone: var(--c-ink);
+	}
+
+	.area_swatch {
+		display: inline-block;
+		flex-shrink: 0;
+		width: 0.62em;
+		height: 0.62em;
+		border-radius: 50%;
+		background: var(--tone, var(--c-ink));
+		box-shadow:
+			0 0 0 2px var(--c-surface),
+			0 0 0 3px color-mix(in srgb, var(--tone, var(--c-ink)) 45%, transparent);
+	}
+
+	.pipeline_title,
+	.impact_heading {
+		margin: 0;
+		max-width: 15ch;
 		font-family: var(--font-display);
-		font-size: clamp(4.5rem, 9vw, 8.5rem);
+		font-size: clamp(2.4rem, 5vw, 5.5rem);
 		font-weight: 800;
-		line-height: 0.82;
-		letter-spacing: -0.05em;
-		background: var(--grad-title);
+		letter-spacing: -0.04em;
+		line-height: 1;
+		color: var(--c-maroon);
+		background-image: var(--grad-title);
 		-webkit-background-clip: text;
 		background-clip: text;
 		-webkit-text-fill-color: transparent;
+		text-wrap: balance;
+		padding-bottom: 0.06em;
+		padding-inline: 0.03em 0.1em;
+		margin-inline-start: -0.03em;
 	}
 
-	.telemetry_meta p {
-		margin: 0.45rem 0 0;
-		font-size: clamp(1rem, 1.25vw, 1.2rem);
-		color: #262626;
-		max-width: 48ch;
-	}
-
-	.telemetry_meta strong {
-		color: var(--color-maroon);
-	}
-
-	.telemetry_visuals {
+	/* Head: statement left, stat column right */
+	.pipeline_head {
 		display: grid;
-		grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-		gap: clamp(2rem, 4vw, 4.5rem);
+		grid-template-columns: minmax(0, 1.5fr) minmax(16rem, 1fr);
 		align-items: end;
+		gap: clamp(2rem, 6vw, 7rem);
 	}
 
-	.spectrum_list {
-		list-style: none;
+	.pipeline_summary {
+		max-width: 46ch;
+		margin: clamp(1.25rem, 2vw, 2rem) 0 0;
+		font-size: var(--fs-sm);
+		line-height: 1.6;
+		color: var(--c-ink);
+	}
+
+	.pipeline_stats {
+		margin: 0;
+		border-top: 2px solid var(--c-maroon);
+	}
+
+	.pipeline_stats > div {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 1rem;
+		padding-block: clamp(0.75rem, 1.2vw, 1.1rem);
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.pipeline_stats dt {
+		font: 500 clamp(0.95rem, 1.05vw, 1.1rem) / 1.3 var(--font-body);
+		color: color-mix(in srgb, var(--c-ink) 72%, transparent);
+	}
+
+	.pipeline_stats dd {
+		margin: 0;
+		font: 800 clamp(2.25rem, 3.4vw, 3.5rem) / 1 var(--font-heading);
+		font-variant-numeric: tabular-nums;
+		color: var(--c-gold-dark);
+		background-image: var(--grad-gold);
+		-webkit-background-clip: text;
+		background-clip: text;
+		-webkit-text-fill-color: transparent;
+		padding-block: 0.04em;
+		padding-inline: 0.03em 0.1em;
+		margin-inline-start: -0.03em;
+	}
+
+	/* Year strip: twelve months, the busy ones filled maroon. */
+	.year_strip {
+		margin-top: clamp(3.5rem, 6vw, 6rem);
+	}
+
+	.year_strip ol {
+		display: grid;
+		grid-template-columns: repeat(12, minmax(0, 1fr));
+		gap: 3px;
 		margin: 0;
 		padding: 0;
+		list-style: none;
+	}
+
+	.strip_month {
+		position: relative;
+		min-height: clamp(4.5rem, 7vw, 6.5rem);
+		background: color-mix(in srgb, var(--c-shell) 55%, var(--c-surface));
+	}
+
+	.strip_month:nth-child(3n + 1):not(:first-child) {
+		margin-inline-start: clamp(0px, 0.6vw, 10px);
+	}
+
+	.strip_month > button,
+	.strip_month > .strip_name {
+		position: absolute;
+		inset: 0;
+	}
+
+	.strip_month > button {
 		display: flex;
 		flex-direction: column;
-		gap: 0.95rem;
-	}
-
-	.spectrum_head {
-		display: flex;
 		justify-content: space-between;
-		align-items: baseline;
-		font-size: 0.92rem;
-		font-weight: 700;
-		margin-bottom: 0.35rem;
+		padding: clamp(0.5rem, 0.9vw, 0.9rem);
+		border: 0;
+		background: linear-gradient(160deg, var(--c-maroon), var(--c-maroon-deep));
+		color: var(--c-surface);
+		text-align: left;
+		cursor: pointer;
+		transition:
+			translate 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+			box-shadow 0.35s ease;
 	}
 
-	.spectrum_num {
-		font-family: var(--font-heading);
-		font-size: 1.15rem;
-		font-weight: 800;
-		color: var(--color-maroon);
+	.strip_month > button:hover {
+		translate: 0 -4px;
+		box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--c-maroon-deep) 80%, transparent);
+	}
+
+	.strip_month > button:focus-visible,
+	.area_tab:focus-visible {
+		outline: 2px solid var(--c-gold-dark);
+		outline-offset: 3px;
+	}
+
+	.strip_month > .strip_name {
+		padding: clamp(0.5rem, 0.9vw, 0.9rem);
+		color: color-mix(in srgb, var(--c-ink) 42%, transparent);
+	}
+
+	.strip_name {
+		font: 700 clamp(0.8rem, 1.05vw, 1.1rem) / 1 var(--font-heading);
+	}
+
+	.strip_dots {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 5px;
+	}
+
+	.strip_dot {
+		width: clamp(8px, 0.8vw, 12px);
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background: var(--c-gold-light);
+	}
+
+	.strip_month.is_next::after {
+		content: '';
+		position: absolute;
+		inset: auto 0 -10px;
+		height: 4px;
+		background: var(--grad-gold);
+	}
+
+	/* Next milestone band */
+	.next_band {
+		position: relative;
+		isolation: isolate;
+		margin-top: clamp(1.75rem, 3vw, 2.5rem);
+		padding-block: clamp(3rem, 6vw, 6rem);
+		color: var(--c-surface);
+	}
+
+	.next_band::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: 0 calc(50% - 50vw);
+		background:
+			radial-gradient(
+				ellipse 50% 90% at 10% 100%,
+				color-mix(in srgb, var(--c-maroon) 75%, transparent),
+				transparent 70%
+			),
+			linear-gradient(115deg, var(--c-maroon-deep), var(--c-maroon-mid));
+	}
+
+	.next_inner {
+		display: grid;
+		grid-template-columns: minmax(14rem, 0.8fr) minmax(0, 1.6fr);
+		align-items: center;
+		gap: clamp(2rem, 6vw, 7rem);
+	}
+
+	.next_label {
+		margin: 0;
+		font: 600 var(--fs-md) / 1.2 var(--font-heading);
+		color: var(--c-gold-light);
+	}
+
+	.next_date {
+		margin: 0.25rem 0 0;
+	}
+
+	.next_date time {
+		display: flex;
+		align-items: baseline;
+		gap: 0.75rem;
+		flex-wrap: wrap;
+	}
+
+	.next_day {
+		padding-block: 0.04em;
+		font: 800 clamp(5rem, 11vw, 11rem) / 1 var(--font-heading);
+		letter-spacing: -0.05em;
+		color: var(--c-gold-light);
+		background-image: var(--grad-gold);
+		-webkit-background-clip: text;
+		background-clip: text;
+		-webkit-text-fill-color: transparent;
+		padding-inline: 0.03em 0.1em;
+		margin-inline-start: -0.03em;
+	}
+
+	.next_month {
+		font: 700 var(--fs-xl) / 1.1 var(--font-heading);
+	}
+
+	.next_countdown {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.5rem;
+		margin: 0.75rem 0 0;
+		padding: 0.45rem 0.9rem;
+		border: 1px solid color-mix(in srgb, var(--c-gold-light) 55%, transparent);
+		border-radius: 999px;
+		font: 500 0.95rem / 1 var(--font-body);
+		color: color-mix(in srgb, var(--c-surface) 85%, transparent);
+	}
+
+	.next_countdown strong {
+		font: 800 1.15rem / 1 var(--font-heading);
+		color: var(--c-gold-light);
 		font-variant-numeric: tabular-nums;
 	}
 
-	.spectrum_rail {
-		position: relative;
-		height: 10px;
-		background: rgba(140, 15, 19, 0.08);
-		border-radius: 999px;
-		overflow: hidden;
-	}
-
-	.spectrum_fill {
-		display: block;
-		height: 100%;
-		width: var(--w);
-		border-radius: 999px;
-		background: linear-gradient(90deg, #ca8106, #fac549);
-		transform-origin: left center;
-		transition:
-			transform 0.7s var(--ease),
-			filter 0.3s ease;
-	}
-
-	.spectrum_item:hover .spectrum_fill {
-		filter: brightness(1.08);
-	}
-
-	.spectrum_fill.is_peak {
-		background: linear-gradient(90deg, var(--color-maroon), #c61c22);
-	}
-
-	.cadence_track {
-		list-style: none;
+	.next_title {
 		margin: 0;
-		padding: 0;
-		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: 1rem;
-		align-items: end;
-		height: 12.5rem;
-		border-bottom: 1.5px solid var(--color-gold);
+		font: 700 clamp(1.5rem, 2.6vw, 2.75rem) / 1.2 var(--font-heading);
+		letter-spacing: 0.01em;
+		text-wrap: balance;
 	}
 
-	.cadence_stop {
-		height: 100%;
+	.next_meta,
+	.cal_meta {
 		display: flex;
-		flex-direction: column;
+		flex-wrap: wrap;
 		align-items: center;
-		justify-content: flex-end;
+		gap: 0.4rem 0.65rem;
+		margin: 1.25rem 0 0;
+		font: 500 0.98rem / 1.4 var(--font-body);
+		color: color-mix(in srgb, var(--c-surface) 82%, transparent);
 	}
 
-	.cadence_count {
-		font-family: var(--font-heading);
-		font-size: clamp(1.35rem, 2vw, 1.8rem);
-		font-weight: 800;
-		line-height: 1;
-		color: var(--color-maroon);
-		margin-bottom: 0.45rem;
-		transition: transform 0.35s var(--spring);
+	.next_meta .area_swatch {
+		box-shadow:
+			0 0 0 2px var(--c-maroon-deep),
+			0 0 0 3px color-mix(in srgb, var(--c-surface) 55%, transparent);
 	}
 
-	.cadence_well {
-		width: 68%;
-		flex: 0 0 calc((100% - 3.6rem) * var(--h) / 100);
-		min-height: 0.45rem;
-		border-radius: 10px 10px 0 0;
-		overflow: hidden;
-		background: rgba(140, 15, 19, 0.07);
+	.next_meta[data-tone='ink'] .area_swatch {
+		background: var(--c-surface);
+	}
+
+	.next_sep {
+		width: 4px;
+		height: 4px;
+		border-radius: 50%;
+		background: currentColor;
+		opacity: 0.5;
+	}
+
+	/* Calendar */
+	.cal {
+		margin-top: clamp(5rem, 8vw, 8.5rem);
+	}
+
+	.cal_head {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: flex-end;
+		justify-content: space-between;
+		gap: 1.5rem 3rem;
+		padding-bottom: clamp(1.25rem, 2vw, 2rem);
+		border-bottom: 2px solid var(--c-maroon);
 	}
 
-	.cadence_fill {
-		width: 100%;
-		height: 100%;
-		background: linear-gradient(0deg, #ca8106, #fac549);
-		transform-origin: bottom center;
-		transition: transform 0.45s var(--ease);
+	.cal_title {
+		margin: 0;
+		font: 800 clamp(1.75rem, 2.8vw, 3rem) / 1.05 var(--font-display);
+		letter-spacing: -0.03em;
+		color: var(--c-maroon);
 	}
 
-	.cadence_stop.is_peak .cadence_fill {
-		background: linear-gradient(180deg, #941518 0%, #3a0505 100%);
-	}
-
-	.cadence_stop:hover .cadence_count {
-		transform: translateY(-4px) scale(1.12);
-	}
-
-	.cadence_stop:hover .cadence_fill {
-		transform: scaleY(1.05);
-	}
-
-	.cadence_q {
-		font-family: var(--font-heading);
-		font-size: 0.85rem;
-		font-weight: 800;
-		letter-spacing: 0.1em;
-		color: var(--color-maroon);
-		padding-top: 0.55rem;
-	}
-
-	.filter_strip {
-		width: min(100%, 1444px);
-		margin: 0 auto 1.25rem;
+	.area_tabs {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem;
 	}
 
-	.chip_btn {
-		border: 1px solid rgba(140, 15, 19, 0.24);
-		background: #fff;
-		color: var(--color-maroon);
-		font-family: var(--font-heading);
-		font-size: 0.8rem;
-		font-weight: 800;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		padding: 0.5rem 1rem;
+	.area_tab {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.55rem 1rem;
+		border: 1px solid color-mix(in srgb, var(--c-ink) 18%, transparent);
 		border-radius: 999px;
+		background: var(--c-surface);
+		color: var(--c-ink);
+		font: 600 0.95rem / 1 var(--font-heading);
 		cursor: pointer;
 		transition:
 			background 0.2s ease,
-			color 0.2s ease,
-			transform 0.25s var(--spring);
+			border-color 0.2s ease,
+			color 0.2s ease;
 	}
 
-	.chip_btn:hover {
-		transform: translateY(-2px);
-		background: #fcfbf7;
+	.area_tab:hover {
+		border-color: var(--c-maroon);
 	}
 
-	.chip_btn.active {
-		background: var(--color-maroon);
-		border-color: var(--color-maroon);
-		color: #fff;
+	.area_tab[aria-pressed='true'] {
+		border-color: var(--c-maroon);
+		background: var(--c-maroon);
+		color: var(--c-surface);
 	}
 
-	.project_list {
-		list-style: none;
-		width: min(100%, 1444px);
-		margin: 0 auto 3.5rem;
-		padding: 0;
-		border-top: 1.5px solid var(--color-maroon-deep);
+	.area_tab[aria-pressed='true'] .area_swatch {
+		box-shadow:
+			0 0 0 2px var(--c-maroon),
+			0 0 0 3px color-mix(in srgb, var(--c-surface) 60%, transparent);
 	}
 
-	.project_row {
-		display: grid;
-		grid-template-columns: 4rem minmax(0, 1fr) auto;
-		align-items: center;
-		gap: 1.25rem;
-		padding: 1.25rem 0.5rem;
-		border-bottom: 1px solid rgba(0, 0, 0, 0.1);
-		transition:
-			background 0.25s ease,
-			padding-left 0.35s var(--ease);
+	.area_tab[aria-pressed='true'][data-tone='ink'] .area_swatch {
+		background: var(--c-surface);
 	}
 
-	.project_row:hover {
-		background: #fcfbf7;
-		padding-left: 1rem;
-	}
-
-	.proj_idx {
-		font-family: var(--font-display);
-		font-size: 2.2rem;
-		font-weight: 800;
-		color: transparent;
-		-webkit-text-stroke: 2px var(--color-gold);
-		transition: -webkit-text-stroke-color 0.25s ease;
-	}
-
-	.project_row:hover .proj_idx {
-		-webkit-text-stroke-color: var(--color-maroon);
-	}
-
-	.proj_main h4 {
-		margin: 0;
-		font-family: var(--font-heading);
-		font-size: 1.05rem;
-		font-weight: 800;
-		color: var(--color-maroon-deep);
-		line-height: 1.3;
-	}
-
-	.proj_leads {
-		margin: 0.25rem 0 0;
-		font-size: 0.88rem;
-		color: #555;
-	}
-
-	.proj_meta {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-end;
-		gap: 0.25rem;
-		text-align: right;
-	}
-
-	.proj_area {
-		font-family: var(--font-heading);
-		font-size: 0.72rem;
-		font-weight: 800;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--color-maroon);
-		background: #fcfbf7;
-		border: 1px solid rgba(212, 155, 29, 0.4);
-		padding: 0.2rem 0.6rem;
-		border-radius: 999px;
-	}
-
-	.proj_meta time {
-		font-size: 0.85rem;
-		font-weight: 700;
-		color: #444;
-	}
-
-	/* ── Global Recognition: Planning & QA Inspired Card Grid ── */
-	.impact_ledger {
-		width: min(100%, 1444px);
-		margin: 0 auto;
-		padding-top: clamp(1rem, 2vw, 1.5rem);
-	}
-
-	.impact_ledger .sub_heading {
-		margin-bottom: clamp(1.5rem, 2.5vw, 2rem);
-	}
-
-	.recognition_grid {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1.15fr)) minmax(0, 0.85fr);
-		gap: clamp(1.25rem, 2vw, 1.75rem);
-		align-items: stretch;
-	}
-
-	.rec_card {
-		border-radius: 22px;
-		padding: clamp(1.5rem, 2.2vw, 2.1rem);
-		box-sizing: border-box;
-		transition:
-			transform 0.35s var(--ease),
-			box-shadow 0.35s var(--ease);
-	}
-
-	.rec_card:hover {
-		transform: translateY(-4px);
-	}
-
-	.rec_card_light {
-		background: #ffffff;
-		border: 1.5px solid rgba(212, 155, 29, 0.55);
-		box-shadow: 0 12px 28px rgba(33, 0, 0, 0.06);
-		display: flex;
-		flex-direction: column;
-	}
-
-	.rec_card_light:hover {
-		box-shadow: 0 18px 36px rgba(140, 15, 19, 0.1);
-	}
-
-	.rec_card_top {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		margin-bottom: 0.85rem;
-	}
-
-	.rec_badge {
-		font-family: var(--font-heading);
-		font-size: 0.72rem;
-		font-weight: 800;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-		color: #9e6304;
-		background: rgba(250, 197, 73, 0.22);
-		padding: 0.3rem 0.65rem;
-		border-radius: 8px;
-	}
-
-	.rec_hero_stat {
-		font-family: var(--font-heading);
-		font-size: clamp(2.1rem, 3.2vw, 2.9rem);
-		font-weight: 800;
-		line-height: 1;
-		color: var(--color-maroon);
+	.area_tab_count {
 		font-variant-numeric: tabular-nums;
-		transition: transform 0.35s var(--spring);
+		color: var(--c-gold-dark);
 	}
 
-	.rec_card:hover .rec_hero_stat {
-		transform: translateY(-2px) scale(1.03);
+	.area_tab[aria-pressed='true'] .area_tab_count {
+		color: var(--c-gold-light);
 	}
 
-	.rec_card_title {
-		margin: 0;
-		font-family: var(--font-heading);
-		font-size: clamp(1.15rem, 1.45vw, 1.4rem);
-		font-weight: 800;
-		color: #b37206;
-		line-height: 1.25;
-	}
-
-	.rec_card_sub {
-		margin: 0.35rem 0 0;
-		font-size: 0.9rem;
-		font-weight: 600;
-		color: #4a433d;
-	}
-
-	.rec_rule {
-		border: 0;
-		border-top: 1px solid rgba(0, 0, 0, 0.1);
-		margin: 1rem 0;
-	}
-
-	.rec_card_body {
-		margin: 0;
-		font-size: 0.94rem;
-		line-height: 1.55;
-		color: #242424;
-	}
-
-	.rec_mini_grid {
-		margin-top: auto;
-		padding-top: 1.25rem;
+	.cal_month {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 0.75rem;
+		grid-template-columns: minmax(10rem, 15rem) minmax(0, 1fr);
+		gap: clamp(1rem, 4vw, 4rem);
+		padding-block: clamp(1.75rem, 3vw, 2.75rem);
+		border-bottom: 1px solid var(--rule);
+		scroll-margin-top: 2rem;
 	}
 
-	.rec_mini_tile {
-		border-radius: 14px;
-		padding: 0.95rem 1rem;
-		background: linear-gradient(145deg, #210000 0%, #6e0b0e 65%, #941518 100%);
-		color: #ffffff;
+	.cal_month_name {
+		margin: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 0.25rem;
-		transition:
-			transform 0.35s var(--spring),
-			box-shadow 0.35s var(--ease);
-	}
-
-	.rec_card_light:hover .rec_mini_tile {
-		transform: translateY(-2px);
-		box-shadow: 0 8px 18px rgba(33, 0, 0, 0.14);
-	}
-
-	.rec_mini_tile strong {
-		font-family: var(--font-heading);
-		font-size: 1.15rem;
-		font-weight: 800;
-		color: var(--color-gold-bright);
-	}
-
-	.rec_mini_tile span {
-		font-size: 0.8rem;
-		color: rgba(255, 255, 255, 0.86);
-	}
-
-	.rec_track_list {
-		margin-top: auto;
-		padding-top: 1.25rem;
-		display: grid;
-		gap: 0.85rem;
-	}
-
-	.rec_track_row {
-		display: grid;
 		gap: 0.35rem;
+		font: 800 clamp(1.5rem, 2.2vw, 2.25rem) / 1.05 var(--font-heading);
+		color: var(--c-ink);
 	}
 
-	.rec_track_row span {
-		font-family: var(--font-heading);
-		font-size: 0.72rem;
-		font-weight: 800;
-		letter-spacing: 0.08em;
-		color: #210000;
+	.cal_month_count {
+		font: 500 0.95rem / 1.3 var(--font-body);
+		color: color-mix(in srgb, var(--c-ink) 60%, transparent);
 	}
 
-	.rec_meter {
-		height: 6px;
-		border-radius: 999px;
-		background: rgba(212, 155, 29, 0.2);
-		overflow: hidden;
-	}
-
-	.rec_meter span {
-		display: block;
-		width: var(--meter-fill, 100%);
-		height: 100%;
-		border-radius: 999px;
-		background: linear-gradient(90deg, #ca8106, #fac549);
-		transform-origin: left center;
-		transition:
-			transform 0.75s var(--ease),
-			filter 0.3s ease;
-	}
-
-	.rec_card_light:hover .rec_meter span {
-		filter: brightness(1.08);
-	}
-
-	.rec_side_stack {
-		display: flex;
-		flex-direction: column;
-		gap: clamp(1rem, 1.5vw, 1.25rem);
-	}
-
-	.rec_card_maroon {
-		background: linear-gradient(145deg, #1a0000 0%, #680a0d 62%, #941518 100%);
-		color: #ffffff;
-		flex: 1 1 auto;
-		display: flex;
-		flex-direction: column;
-		justify-content: space-between;
-		box-shadow: 0 14px 30px rgba(33, 0, 0, 0.16);
-	}
-
-	.rec_kicker_light {
-		font-size: 0.78rem;
-		font-weight: 600;
-		letter-spacing: 0.08em;
-		color: rgba(255, 255, 255, 0.82);
-	}
-
-	.rec_side_stat {
-		font-family: var(--font-heading);
-		font-size: clamp(2.2rem, 3.2vw, 3rem);
-		font-weight: 800;
-		line-height: 1;
-		color: var(--color-gold-bright);
-		margin: 0.5rem 0;
-		transition: transform 0.35s var(--spring);
-	}
-
-	.rec_card:hover .rec_side_stat {
-		transform: translateY(-2px) scale(1.03);
-	}
-
-	.rec_side_title {
+	.cal_items {
 		margin: 0;
-		font-family: var(--font-heading);
-		font-size: 1.05rem;
-		font-weight: 800;
-		color: #ffffff;
+		padding: 0;
+		list-style: none;
 	}
 
-	.rec_side_body {
-		margin: 0.45rem 0 0.9rem;
-		font-size: 0.88rem;
-		line-height: 1.5;
-		color: rgba(255, 255, 255, 0.88);
+	.cal_item {
+		position: relative;
+		display: grid;
+		grid-template-columns: clamp(3.75rem, 5vw, 5rem) minmax(0, 1fr);
+		gap: clamp(1rem, 2.5vw, 2.5rem);
+		padding-inline-start: 1.5rem;
 	}
 
-	.rec_tags {
+	.cal_item + .cal_item {
+		margin-top: clamp(1.5rem, 2.5vw, 2.25rem);
+	}
+
+	/* Area-coloured rail on the left of each study. */
+	.cal_item::before {
+		content: '';
+		position: absolute;
+		inset: 0.2rem auto 0.2rem 0;
+		width: 3px;
+		border-radius: 3px;
+		background: var(--tone);
+	}
+
+	.cal_day {
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+	}
+
+	.cal_day_num {
+		font: 800 clamp(2rem, 3vw, 3rem) / 1 var(--font-heading);
+		letter-spacing: -0.02em;
+		font-variant-numeric: tabular-nums;
+		color: var(--c-maroon);
+	}
+
+	.cal_weekday {
+		font: 600 0.9rem / 1 var(--font-heading);
+		color: var(--c-gold-dark);
+	}
+
+	.cal_item_title {
+		margin: 0;
+		font: 700 clamp(1.05rem, 1.4vw, 1.45rem) / 1.35 var(--font-heading);
+		letter-spacing: 0.01em;
+		color: var(--c-ink);
+		text-wrap: pretty;
+	}
+
+	.cal_meta {
+		margin-top: 0.7rem;
+		font-size: 0.95rem;
+		color: color-mix(in srgb, var(--c-ink) 70%, transparent);
+	}
+
+	.cal_item.is_next .cal_item_title::after {
+		content: 'Next up';
+		display: inline-block;
+		margin-inline-start: 0.6rem;
+		padding: 0.25rem 0.6rem;
+		border-radius: 999px;
+		background: var(--grad-gold);
+		vertical-align: 0.2em;
+		font: 700 0.75rem / 1 var(--font-heading);
+		color: var(--c-ink);
+	}
+
+	/* Recognition */
+	.impact {
+		margin-top: clamp(6rem, 10vw, 11rem);
+	}
+
+	.impact_heading {
+		max-width: 17ch;
+	}
+
+	.wuri {
+		display: grid;
+		grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(10rem, 0.5fr);
+		align-items: center;
+		gap: clamp(2rem, 4.5vw, 5rem);
+		margin-top: clamp(2.5rem, 4.5vw, 4.5rem);
+		padding-block: clamp(2rem, 3.5vw, 3.5rem);
+		border-block: 2px solid var(--c-maroon);
+	}
+
+	.wuri_number {
+		margin: 0;
+		padding-block: 0.04em;
+		font: 800 clamp(6rem, 14.5vw, 16rem) / 0.95 var(--font-display);
+		letter-spacing: -0.06em;
+		color: var(--c-gold-dark);
+		background-image: var(--grad-gold);
+		-webkit-background-clip: text;
+		background-clip: text;
+		-webkit-text-fill-color: transparent;
+		padding-inline: 0.03em 0.1em;
+		margin-inline-start: -0.03em;
+	}
+
+	.wuri_caption {
+		max-width: 26ch;
+		margin: 0.75rem 0 0;
+		font: 500 var(--fs-md) / 1.35 var(--font-body);
+		color: var(--c-ink);
+	}
+
+	.wuri_caption strong {
+		color: var(--c-maroon);
+	}
+
+	.wuri_title {
+		margin: 0;
+		color: var(--c-maroon);
+		text-wrap: balance;
+	}
+
+	.wuri_detail {
+		max-width: 48ch;
+		margin: 1rem 0 0;
+		color: var(--c-ink);
+		line-height: 1.6;
+	}
+
+	.wuri_pairs {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
+		gap: 1rem clamp(1.5rem, 3vw, 3rem);
+		margin: 1.75rem 0 0;
 	}
 
-	.rec_tags span {
-		font-family: var(--font-heading);
-		font-size: 0.72rem;
-		font-weight: 800;
-		padding: 0.25rem 0.55rem;
-		border-radius: 6px;
-		background: rgba(250, 197, 73, 0.22);
-		color: var(--color-gold-bright);
-		transition:
-			transform 0.3s var(--spring),
-			background-color 0.25s ease,
-			color 0.25s ease;
+	.wuri_pairs > div {
+		padding-inline-start: 0.9rem;
+		border-inline-start: 3px solid var(--c-gold);
 	}
 
-	.rec_tags span:hover {
-		transform: translateY(-2px);
-		background: var(--color-gold-bright);
-		color: var(--color-maroon-deep);
+	.wuri_pairs dt {
+		font: 800 var(--fs-xl) / 1.1 var(--font-heading);
+		color: var(--c-maroon);
 	}
 
-	.rec_card_gold {
-		background: linear-gradient(145deg, #df9c16 0%, #f5be38 100%);
-		color: #210000;
-		box-shadow: 0 12px 26px rgba(212, 155, 29, 0.22);
+	.wuri_pairs dd {
+		margin: 0.2rem 0 0;
+		font: 400 0.95rem / 1.4 var(--font-body);
+		color: color-mix(in srgb, var(--c-ink) 70%, transparent);
 	}
 
-	.rec_gold_title {
+	.wuri_phone {
 		margin: 0;
+		justify-self: center;
+		width: min(100%, 13rem);
+	}
+
+	.wuri_phone img {
+		display: block;
+		width: 100%;
+		height: auto;
+		border: 6px solid var(--c-ink);
+		border-radius: 1.5rem;
+		box-shadow: 0 24px 40px -24px color-mix(in srgb, var(--c-maroon-deep) 70%, transparent);
+		rotate: 3deg;
+		transition: rotate 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.wuri:hover .wuri_phone img {
+		rotate: 0deg;
+	}
+
+	.wuri_phone figcaption {
+		margin-top: 1rem;
+		font: italic 0.88rem / 1.4 var(--font-body);
+		color: color-mix(in srgb, var(--c-ink) 65%, transparent);
+		text-align: center;
+	}
+
+	.impact_row {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: clamp(2rem, 4vw, 4.5rem);
+		margin: clamp(2.5rem, 4vw, 4rem) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.impact_metric {
+		margin: 0;
+		padding-block: 0.04em;
+		font: 800 clamp(3rem, 5.5vw, 6rem) / 1 var(--font-heading);
+		letter-spacing: -0.04em;
+		color: var(--c-maroon);
+		background-image: var(--grad-title);
+		-webkit-background-clip: text;
+		background-clip: text;
+		-webkit-text-fill-color: transparent;
+		padding-inline: 0.03em 0.1em;
+		margin-inline-start: -0.03em;
+	}
+
+	.impact_context {
+		margin: 1rem 0 0;
+		padding-top: 1rem;
+		border-top: 1px solid var(--rule);
+		font: 600 var(--fs-md) / 1.25 var(--font-heading);
+		color: var(--c-gold-dark);
+	}
+
+	.impact_title {
+		margin: 0.4rem 0 0;
+		font: 700 clamp(1.25rem, 1.7vw, 1.75rem) / 1.2 var(--font-heading);
+		letter-spacing: var(--track-tight);
+		color: var(--c-maroon);
+		text-wrap: balance;
+	}
+
+	.impact_detail {
+		margin: 0.8rem 0 0;
+		font: 400 var(--fs-sm) / 1.6 var(--font-body);
+		color: var(--c-ink);
+	}
+
+	.impact_meters,
+	.impact_tags {
+		margin: 1.25rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.impact_meters li {
+		display: grid;
+		gap: 0.45rem;
+		font: 600 0.9rem / 1.3 var(--font-heading);
+		color: var(--c-ink);
+	}
+
+	.impact_meters li + li {
+		margin-top: 0.85rem;
+	}
+
+	.impact_meter {
+		display: block;
+		height: 6px;
+		background: color-mix(in srgb, var(--c-maroon) 10%, transparent);
+	}
+
+	.impact_meter span {
+		display: block;
+		width: var(--fill);
+		height: 100%;
+		background: var(--grad-gold);
+		transform-origin: 0 50%;
+	}
+
+	.impact_tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+
+	.impact_tags li {
+		padding: 0.45rem 0.8rem;
+		border: 1px solid color-mix(in srgb, var(--c-maroon) 25%, transparent);
+		border-radius: 999px;
+		font: 500 0.88rem / 1.2 var(--font-body);
+		color: color-mix(in srgb, var(--c-ink) 78%, transparent);
+	}
+
+	.impact_tags strong {
 		font-family: var(--font-heading);
-		font-size: 1.2rem;
-		font-weight: 800;
-		color: #210000;
-	}
-
-	.rec_gold_body {
-		margin: 0.45rem 0 0;
-		font-size: 0.9rem;
-		line-height: 1.48;
-		font-weight: 500;
-		color: #261400;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.recognition_grid:global(.reveal-pending) .rec_card,
-		.recognition_grid:global(.reveal-pending) .rec_side_stack {
-			opacity: 0;
-			transform: translateY(18px);
-		}
-
-		.recognition_grid:global(.reveal-pending.is-revealed) .rec_card,
-		.recognition_grid:global(.reveal-pending.is-revealed) .rec_side_stack {
-			opacity: 1;
-			transform: translateY(0);
-			transition:
-				opacity 0.55s ease,
-				transform 0.65s var(--ease);
-			transition-delay: calc(var(--rec-i, 0) * 110ms);
-		}
-
-		.recognition_grid:global(.reveal-pending) .rec_meter span {
-			transform: scaleX(0);
-		}
-
-		.recognition_grid:global(.reveal-pending.is-revealed) .rec_meter span {
-			transform: scaleX(1);
-			transition: transform 0.8s var(--ease);
-			transition-delay: calc(0.22s + var(--meter-i, 0) * 100ms);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.rec_card,
-		.rec_side_stack,
-		.rec_mini_tile,
-		.rec_hero_stat,
-		.rec_side_stat,
-		.rec_meter span,
-		.rec_tags span {
-			transition: none !important;
-			animation: none !important;
-			transform: none !important;
-		}
+		color: var(--c-maroon);
 	}
 
 	@media (max-width: 1180px) {
-		.recognition_grid {
-			grid-template-columns: 1fr;
+		.wuri {
+			grid-template-columns: minmax(0, 1fr) minmax(9rem, 0.45fr);
+		}
+
+		.wuri_copy {
+			grid-column: 1 / -1;
+			grid-row: 2;
+		}
+
+		.impact_row {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.impact_item {
+			display: grid;
+			grid-template-columns: minmax(8rem, 0.4fr) minmax(0, 1fr);
+			column-gap: 2rem;
+		}
+
+		.impact_item > :not(.impact_metric) {
+			grid-column: 2;
+		}
+
+		.impact_metric {
+			grid-row: 1 / 6;
+		}
+
+		.impact_context {
+			margin-top: 0;
 		}
 	}
+
+	@media (max-width: 860px) {
+		.pipeline_head,
+		.next_inner {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.cal_month {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 1.25rem;
+		}
+
+		.cal_month_name {
+			flex-direction: row;
+			align-items: baseline;
+			gap: 0.75rem;
+		}
+	}
+
+	@media (max-width: 700px) {
+		.year_strip ol {
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+			row-gap: 6px;
+		}
+
+		.strip_month:nth-child(3n + 1):not(:first-child) {
+			margin-inline-start: 0;
+		}
+
+		.strip_month {
+			min-height: 4.25rem;
+		}
+
+		.impact_item {
+			display: block;
+		}
+
+		.wuri {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.wuri_copy {
+			grid-row: auto;
+		}
+
+		.wuri_phone {
+			width: min(60%, 11rem);
+		}
+	}
+
+	@media (max-width: 480px) {
+		.cal_item {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0.5rem;
+			padding-inline-start: 1rem;
+		}
+
+		.cal_day {
+			flex-direction: row;
+			align-items: baseline;
+			gap: 0.5rem;
+		}
+
+		.cal_day_num {
+			font-size: 1.75rem;
+		}
+
+		.area_tab {
+			font-size: 0.85rem;
+			padding: 0.5rem 0.8rem;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.pipeline_head:global(.reveal-pending) > *,
+		.year_strip:global(.reveal-pending) .strip_month,
+		.wuri:global(.reveal-pending) > *,
+		.impact_row:global(.reveal-pending) .impact_item {
+			opacity: 0;
+		}
+
+		.pipeline_head:global(.reveal-pending.is-revealed) > *,
+		.wuri:global(.reveal-pending.is-revealed) > *,
+		.impact_row:global(.reveal-pending.is-revealed) .impact_item {
+			opacity: 1;
+			animation: metric-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+		}
+
+		.pipeline_head:global(.reveal-pending.is-revealed) > :nth-child(2),
+		.wuri:global(.reveal-pending.is-revealed) > :nth-child(2) {
+			animation-delay: 0.12s;
+		}
+
+		.wuri:global(.reveal-pending.is-revealed) > :nth-child(3) {
+			animation-delay: 0.24s;
+		}
+
+		.impact_row:global(.reveal-pending.is-revealed) .impact_item {
+			animation-delay: calc(var(--i) * 0.12s);
+		}
+
+		.year_strip:global(.reveal-pending.is-revealed) .strip_month {
+			opacity: 1;
+			animation: strip-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+			animation-delay: calc(var(--m) * 45ms);
+		}
+
+		.impact_row:global(.reveal-pending.is-revealed) .impact_meter span {
+			animation: beam-in 1s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+			animation-delay: calc(0.4s + var(--meter-i) * 0.12s);
+		}
+
+		.cal_item {
+			animation: metric-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+		}
+	}
+
+	@keyframes strip-in {
+		from {
+			opacity: 0;
+			transform: scaleY(0.4);
+			transform-origin: 50% 100%;
+		}
+	}
+
+	@keyframes beam-in {
+		from {
+			transform: scaleX(0);
+		}
+	}
+
+	@media (forced-colors: active) {
+		.area_swatch,
+		.strip_dot,
+		.impact_meter span {
+			forced-color-adjust: none;
+			background: CanvasText;
+		}
+
+		.strip_month > button {
+			border: 2px solid ButtonText;
+		}
+	}
+
 	/* ── 5. Faculty Repository & Spines ── */
 	.faculty_section {
 		padding-top: 10rem;
@@ -3647,7 +4041,6 @@
 
 	@media (max-width: 920px) {
 		.governance_hub,
-		.telemetry_visuals,
 		.recognition_ledger,
 		.research_spines {
 			grid-template-columns: 1fr;
@@ -3772,16 +4165,6 @@
 			letter-spacing: 0;
 		}
 
-		.project_row {
-			grid-template-columns: auto minmax(0, 1fr);
-		}
-
-		.proj_meta {
-			grid-column: 2;
-			align-items: flex-start;
-			text-align: left;
-		}
-
 		.research_spines {
 			--spines-h: 14rem;
 			padding: 1.4rem 1rem 2.5rem;
@@ -3901,11 +4284,6 @@
 		.faculty_portrait_count,
 		.faculty_page,
 		.spine,
-		.spectrum_fill,
-		.cadence_fill,
-		.cadence_count,
-		.project_row,
-		.proj_idx,
 		.agenda_chapter,
 		.ladder_bar,
 		.cycle_node,
@@ -3934,40 +4312,6 @@
 			opacity: 1;
 			translate: 0 0;
 			animation: research-surface-in 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-		}
-
-		.project_row.reveal_row:global(.reveal-pending) {
-			opacity: 0;
-			translate: 0 14px;
-			transition:
-				opacity 0.45s ease,
-				translate 0.55s var(--ease),
-				background 0.25s ease,
-				padding-left 0.35s var(--ease);
-			transition-delay: calc(var(--d, 0) * 55ms);
-		}
-
-		.project_row.reveal_row:global(.is-revealed) {
-			opacity: 1;
-			translate: 0 0;
-		}
-
-		.telemetry_band:global(.reveal-pending) .spectrum_fill {
-			transform: scaleX(0);
-		}
-
-		.telemetry_band:global(.is-revealed) .spectrum_fill {
-			transform: scaleX(1);
-			transition-delay: calc(var(--d, 0) * 90ms);
-		}
-
-		.telemetry_band:global(.reveal-pending) .cadence_fill {
-			transform: scaleY(0);
-		}
-
-		.telemetry_band:global(.is-revealed) .cadence_fill {
-			transform: scaleY(1);
-			transition-delay: calc(var(--d, 0) * 110ms);
 		}
 
 		.feature_intro:global(.reveal-pending) > * {
