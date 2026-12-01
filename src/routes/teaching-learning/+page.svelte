@@ -41,6 +41,8 @@
 	import '#lib/styles/assigned-page-motion.css';
 	import { alumniList } from '#lib/data/alumni.ts';
 	import { partTimeFaculty } from '#lib/data/faculty.ts';
+	import praiseRachelNayre from '#lib/assets/faculty/praise-2026-rachel-nayre.jpg';
+	import praiseJohnDustinSantos from '#lib/assets/faculty/praise-2026-john-dustin-santos.jpg';
 	import {
 		revisionSteps,
 		curriculumMinutes,
@@ -389,6 +391,102 @@
 			img: '/teaching-learning/figma/cncp.jpg'
 		}
 	];
+
+	let iteesSemester = $state('1st'); // '1st' | '2nd' for AY 2025-2026 ITEES Outstanding Faculty
+
+	const facultyDevAreas = [
+		{
+			title: 'Instructional Competence',
+			desc: 'Enhancing teaching strategies, assessment practices, outcomes-based education, and learner-centered approaches.',
+			icon: BookOpen
+		},
+		{
+			title: 'Technical & Professional Expertise',
+			desc: 'Updating knowledge and skills in software development, cybersecurity, data analytics, networking, and information systems.',
+			icon: CodeXml
+		},
+		{
+			title: 'Research & Innovation',
+			desc: 'Strengthening research capabilities, academic writing, publication, presentation, and participation in research initiatives.',
+			icon: FlaskConical
+		},
+		{
+			title: 'Instructional Materials Development',
+			desc: 'Improving competencies in preparing, designing, evaluating, and utilizing technology-enhanced learning resources.',
+			icon: Presentation
+		},
+		{
+			title: 'Professional & Academic Development',
+			desc: 'Encouraging participation in conferences, professional organizations, certification programs, and career advancement.',
+			icon: BadgeCheck
+		},
+		{
+			title: 'Leadership & Management',
+			desc: 'Developing competencies in academic leadership, quality assurance, curriculum development, and institutional governance.',
+			icon: Landmark
+		}
+	];
+	const praiseHonorees = [
+		{
+			name: 'Rachel A. Nayre',
+			unit: 'Department of Information Technology · CCIS',
+			highlight: 'Top 1st Sem AY 2025–2026 ITEES (95.8013) & 2nd Sem Honoree (95.0894)',
+			imageUrl: praiseRachelNayre
+		},
+		{
+			name: 'John Dustin D. Santos',
+			unit: 'Department of Information Technology · CCIS',
+			highlight: 'ISC2 Certified in Cybersecurity (CC) · 2nd Sem ITEES #2 (96.4574)',
+			imageUrl: praiseJohnDustinSantos
+		}
+	];
+	const iteesRankings = /** @type {Record<'1st' | '2nd', { rank: number; name: string; score: string }[]>} */ ({
+		'1st': [
+			{ rank: 1, name: 'Rachel A. Nayre', score: '95.8013' },
+			{ rank: 2, name: 'Yuzef Ezeckiel D. Esparrago', score: '95.5209' },
+			{ rank: 3, name: 'John Dustin D. Santos', score: '95.1772' },
+			{ rank: 4, name: 'Antonio T. Luna', score: '93.3918' }
+		],
+		'2nd': [
+			{ rank: 1, name: 'Antonio T. Luna', score: '97.2650' },
+			{ rank: 2, name: 'John Dustin D. Santos', score: '96.4574' },
+			{ rank: 3, name: 'Yuzef Ezeckiel D. Esparrago', score: '95.6444' },
+			{ rank: 4, name: 'Rachel A. Nayre', score: '95.0894' },
+			{ rank: 5, name: 'Kevin Paul P. Untalan', score: '93.7276' },
+			{ rank: 6, name: 'Sancho Glen G. Lastimosa', score: '92.9773' },
+			{ rank: 7, name: 'Maria Leonila C. Amata', score: '92.6387' },
+			{ rank: 8, name: 'Rosita E. Canlas', score: '92.4237' },
+			{ rank: 9, name: 'Erico DR. Arcinas', score: '90.5990' }
+		]
+	});
+
+	/**
+	 * @param {HTMLElement} node
+	 */
+	function facReveal(node) {
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			node.classList.add('fac-in');
+			return {};
+		}
+		node.classList.add('fac-prep');
+		const io = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					if (entry.isIntersecting) {
+						node.classList.add('fac-in');
+						io.unobserve(node);
+					}
+				}
+			},
+			{ threshold: 0.12, rootMargin: '0px 0px -24px 0px' }
+		);
+		io.observe(node);
+		return {
+			destroy() {
+				io.disconnect();
+			}
+		};
+	}
 </script>
 
 <svelte:head>
@@ -1021,6 +1119,130 @@
 		</div>
 	</section>
 
+<!-- ─────────────────────────────────────────────
+  SECTION 3B: FACULTY ACHIEVEMENTS, CPD & LEARNER SATISFACTION
+───────────────────────────────────────────── -->
+<section class="content_section" id="faculty-achievements">
+		<div class="section_label" use:facReveal>
+			<Award size={26} strokeWidth={1.5} class="section_icon maroon" />
+			<span class="t_eyebrow">FACULTY ACHIEVEMENTS &amp; CPD</span>
+		</div>
+		<hr class="section_divider" />
+
+		<div class="fac_dev_card" use:facReveal>
+			<div class="dot_grid_overlay" aria-hidden="true"></div>
+			<h3 class="fac_dev_title">FACULTY DEVELOPMENT &amp; CPD</h3>
+
+			<ul class="fac_areas_grid">
+				{#each facultyDevAreas as area, i (area.title)}
+					{@const Icon = area.icon}
+					<li class="fac_area_tile" style="--i: {i}">
+						<span class="tile_icon">
+							<Icon size={24} strokeWidth={1.5} aria-hidden="true" />
+						</span>
+						<h4 class="fac_area_title">{area.title}</h4>
+						<p class="fac_area_desc">{area.desc}</p>
+					</li>
+				{/each}
+			</ul>
+
+			<div class="fac_credentials_grid">
+				<article class="fac_credential_box">
+					<h4 class="fac_cred_heading">Dr. Benilda Eleonor V. Comendador</h4>
+					<p class="fac_cred_sub">Leadership and Management Program (LAMP) Plaque</p>
+					<p class="fac_cred_copy">
+						Academic leadership, governance, strategic planning, quality assurance, and succession readiness.
+					</p>
+				</article>
+
+				<article class="fac_credential_box">
+					<h4 class="fac_cred_heading">Mr. John Dustin D. Santos</h4>
+					<p class="fac_cred_sub">ISC2 Certified in Cybersecurity (CC)</p>
+					<p class="fac_cred_copy">
+						Validated cybersecurity certification applied across coursework, labs, research, and mentoring.
+					</p>
+				</article>
+			</div>
+		</div>
+
+<div class="praise_block" use:facReveal>
+			<h3 class="eco_subsection_title">PUP PRAISE AWARDS 2026</h3>
+			<div class="praise_grid">
+				{#each praiseHonorees as honoree, i (honoree.name)}
+					<article class="praise_card" style="--i: {i}">
+						<div class="praise_poster_wrap">
+							<img
+								src={honoree.imageUrl}
+								alt={honoree.name}
+								loading="lazy"
+								decoding="async"
+							/>
+							<div class="praise_scrim" aria-hidden="true"></div>
+						</div>
+						<div class="praise_body">
+							<h4 class="praise_name">{honoree.name}</h4>
+							<p class="praise_unit">{honoree.unit}</p>
+							<p class="praise_highlight">{honoree.highlight}</p>
+						</div>
+					</article>
+				{/each}
+			</div>
+		</div>
+
+		<div class="satisfaction_panel" use:facReveal>
+			<div class="satisfaction_overview">
+				<h3 class="sat_heading">Learner Satisfaction Mechanism</h3>
+				<p class="sat_copy">
+					Semesterly <strong>ITEES</strong> evaluations are formally reviewed by the program chair and
+					academic administrators to guide instructional enhancement and faculty development planning.
+				</p>
+				<p class="sat_copy">
+					<strong>Course evaluation forms and program-level surveys</strong> assess curriculum
+					structure, workload balance, learning resources, and laboratory facilities, while
+					<strong>exit surveys, tracer studies, and OJT supervisor evaluations</strong> verify
+					graduate readiness and workplace performance.
+				</p>
+			</div>
+
+			<div class="itees_board">
+				<div class="itees_head">
+					<h4 class="itees_title">ITEES Outstanding Faculty · AY 2025–2026</h4>
+					<div class="itees_toggle" role="group" aria-label="ITEES Semester">
+						<button
+							type="button"
+							class="itees_tab_btn"
+							class:active={iteesSemester === '1st'}
+							aria-pressed={iteesSemester === '1st'}
+							onclick={() => (iteesSemester = '1st')}
+						>
+							1st Sem
+						</button>
+						<button
+							type="button"
+							class="itees_tab_btn"
+							class:active={iteesSemester === '2nd'}
+							aria-pressed={iteesSemester === '2nd'}
+							onclick={() => (iteesSemester = '2nd')}
+						>
+							2nd Sem
+						</button>
+					</div>
+				</div>
+
+				{#key iteesSemester}
+					<ol class="itees_list">
+						{#each iteesRankings[iteesSemester] as entry, idx (entry.rank + '-' + entry.name)}
+							<li class="itees_row" style="--r: {idx}">
+								<span class="itees_rank">#{entry.rank}</span>
+								<span class="itees_name">{entry.name}</span>
+								<span class="itees_score">{entry.score}</span>
+							</li>
+						{/each}
+					</ol>
+				{/key}
+			</div>
+		</div>
+	</section>
 	<!-- ─────────────────────────────────────────────
   SECTION 4: STUDENT ECO-SYSTEM
 ───────────────────────────────────────────── -->
@@ -1479,6 +1701,361 @@
 		inset: 0;
 		background: none;
 		border: 0;
+	}
+	@keyframes facRise {
+		from {
+			opacity: 0;
+			transform: translateY(22px);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+
+	@keyframes facRowSlide {
+		from {
+			opacity: 0;
+			transform: translateX(-10px);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		:global(.fac-prep) {
+			opacity: 0;
+			transform: translateY(24px);
+			transition:
+				opacity 0.65s ease,
+				transform 0.75s var(--motion-ease, cubic-bezier(0.16, 1, 0.3, 1));
+		}
+		:global(.fac-prep.fac-in) {
+			opacity: 1;
+			transform: none;
+		}
+	}
+
+	.fac_dev_card {
+		position: relative;
+		overflow: hidden;
+		border-radius: 25px;
+		padding: clamp(28px, 3.49vw, 67px) clamp(24px, 3.802vw, 73px);
+		background: var(--panel-dark);
+		color: white;
+		margin-bottom: clamp(32px, 3.49vw, 67px);
+	}
+	.fac_dev_title {
+		position: relative;
+		margin: 0 0 clamp(24px, 2.5vw, 44px);
+		color: var(--c-gold-light);
+		font: 700 clamp(20px, 1.875vw, 36px)/1.25 var(--font-heading);
+		letter-spacing: 0.04em;
+	}
+	.fac_areas_grid {
+		position: relative;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: clamp(14px, 1.25vw, 24px);
+		margin: 0 0 clamp(24px, 2.5vw, 44px);
+		padding: 0;
+		list-style: none;
+	}
+	.fac_area_tile {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		padding: clamp(18px, 1.5vw, 28px);
+		border-radius: 18px;
+		background: rgb(26 22 20 / 0.75);
+		backdrop-filter: blur(8px);
+		box-shadow: inset 0 0 0 1px rgb(250 197 73 / 0.3);
+		transition:
+			transform 0.3s var(--motion-ease, ease),
+			box-shadow 0.3s ease,
+			border-color 0.3s ease;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		:global(.fac-in) .fac_area_tile {
+			animation: facRise 0.65s var(--motion-ease, ease) both;
+			animation-delay: calc(var(--i, 0) * 70ms);
+		}
+		.fac_area_tile:hover {
+			transform: translateY(-6px);
+			box-shadow:
+				inset 0 0 0 1.5px var(--c-gold-light),
+				0 14px 28px rgb(0 0 0 / 0.35);
+		}
+		.fac_area_tile:hover .tile_icon {
+			transform: scale(1.08) rotate(-4deg);
+			box-shadow:
+				inset 0 0 0 1.5px var(--c-gold-light),
+				0 0 18px rgb(250 197 73 / 0.4);
+		}
+		.fac_area_tile .tile_icon {
+			transition: transform 0.3s var(--motion-ease, ease), box-shadow 0.3s ease;
+		}
+	}
+	.fac_area_title {
+		margin: 4px 0 0;
+		color: var(--c-gold-light);
+		font: 700 clamp(15px, 1.1vw, 20px)/1.25 var(--font-heading);
+	}
+	.fac_area_desc {
+		margin: 0;
+		color: rgb(255 255 255 / 0.82);
+		font-size: clamp(12px, 0.9vw, 15px);
+		line-height: 1.55;
+	}
+	.fac_credentials_grid {
+		position: relative;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: clamp(16px, 1.8vw, 32px);
+	}
+	.fac_credential_box {
+		padding: clamp(20px, 2vw, 34px);
+		border-radius: 18px;
+		background: rgb(255 255 255 / 0.06);
+		border-left: 5px solid var(--c-gold);
+		box-shadow: inset 0 0 0 1px rgb(250 197 73 / 0.25);
+		transition: transform 0.3s var(--motion-ease, ease), background 0.3s ease;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.fac_credential_box:hover {
+			transform: translateY(-4px);
+			background: rgb(255 255 255 / 0.1);
+		}
+	}
+	.fac_cred_heading {
+		margin: 0 0 4px;
+		color: white;
+		font: 700 clamp(17px, 1.35vw, 24px)/1.25 var(--font-heading);
+	}
+	.fac_cred_sub {
+		margin: 0 0 10px;
+		color: var(--c-gold-light);
+		font-size: clamp(12px, 0.9vw, 15px);
+		font-style: italic;
+		font-weight: 600;
+	}
+	.fac_cred_copy {
+		margin: 0;
+		color: rgb(255 255 255 / 0.85);
+		font-size: clamp(13px, 0.95vw, 16px);
+		line-height: 1.55;
+	}
+
+	.praise_block {
+		margin-bottom: clamp(32px, 3.49vw, 67px);
+	}
+	.praise_grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: clamp(20px, 2.5vw, 44px);
+		align-items: stretch;
+	}
+	.praise_card {
+		display: flex;
+		flex-direction: column;
+		border: 2px solid var(--c-gold);
+		border-radius: 22px;
+		overflow: hidden;
+		background: linear-gradient(165deg, #3a0d10 0%, #1d1414 100%);
+		color: #ffffff;
+		box-shadow: 0 14px 32px rgb(92 15 22 / 0.14);
+		transition: transform 0.35s var(--motion-ease, ease), box-shadow 0.35s ease;
+	}
+	.praise_poster_wrap {
+		position: relative;
+		aspect-ratio: 1 / 1;
+		background: #140f0f;
+		overflow: hidden;
+	}
+	.praise_poster_wrap img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: center top;
+		transition: transform 0.45s var(--motion-ease, ease);
+	}
+	.praise_scrim {
+		position: absolute;
+		inset: auto 0 0;
+		height: 22%;
+		background: linear-gradient(to top, #3a0d10 0%, transparent 100%);
+		pointer-events: none;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		:global(.fac-in) .praise_card {
+			animation: facRise 0.7s var(--motion-ease, ease) both;
+			animation-delay: calc(var(--i, 0) * 120ms);
+		}
+		.praise_card:hover {
+			transform: translateY(-6px);
+			box-shadow: 0 22px 42px rgb(92 15 22 / 0.24);
+		}
+		.praise_card:hover .praise_poster_wrap img {
+			transform: scale(1.03);
+		}
+	}
+	.praise_body {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		padding: clamp(18px, 1.8vw, 28px);
+		border-top: 1px solid rgb(250 197 73 / 0.35);
+	}
+	.praise_name {
+		margin: 0;
+		color: var(--c-gold-light);
+		font: 800 clamp(20px, 1.45vw, 26px)/1.2 var(--font-heading);
+	}
+	.praise_unit {
+		margin: 0;
+		color: rgb(255 255 255 / 0.78);
+		font-size: clamp(12px, 0.88vw, 14px);
+		font-style: italic;
+	}
+	.praise_highlight {
+		margin: auto 0 0;
+		padding-top: 8px;
+		color: rgb(255 255 255 / 0.92);
+		font-size: clamp(12.5px, 0.92vw, 15px);
+		line-height: 1.45;
+	}
+
+	.satisfaction_panel {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+		gap: clamp(24px, 3vw, 48px);
+		align-items: stretch;
+		border: 2px solid var(--c-gold);
+		border-radius: 25px;
+		padding: clamp(24px, 3vw, 48px);
+		background: linear-gradient(125deg, #fff5f5 0%, #fffdf9 52%, #fdf3dc 100%);
+	}
+	.satisfaction_overview {
+		display: flex;
+		flex-direction: column;
+	}
+	.sat_heading {
+		margin: 0 0 14px;
+		color: var(--c-maroon);
+		font: 800 clamp(22px, 1.75vw, 32px)/1.2 var(--font-heading);
+	}
+	.sat_copy {
+		margin: 0 0 14px;
+		color: #241e1e;
+		font-size: clamp(14px, 0.95vw, 16.5px);
+		line-height: 1.62;
+	}
+	.sat_copy:last-child {
+		margin-bottom: 0;
+	}
+	.itees_board {
+		background: #ffffff;
+		border-radius: 18px;
+		padding: clamp(20px, 2vw, 30px);
+		border: 1px solid color-mix(in srgb, var(--c-gold) 60%, transparent);
+		box-shadow: 0 8px 24px rgb(92 15 22 / 0.05);
+	}
+	.itees_head {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: center;
+		gap: 12px;
+		margin-bottom: 16px;
+	}
+	.itees_title {
+		margin: 0;
+		color: var(--c-maroon);
+		font: 800 clamp(16px, 1.2vw, 21px)/1.25 var(--font-heading);
+	}
+	.itees_toggle {
+		display: inline-flex;
+		gap: 6px;
+	}
+	.itees_tab_btn {
+		padding: 8px 14px;
+		border-radius: 8px;
+		border: 1.5px solid var(--c-maroon);
+		background: #ffffff;
+		color: var(--c-maroon);
+		font: 700 12px/1 var(--font-heading);
+		cursor: pointer;
+		transition:
+			background-color 0.22s ease,
+			color 0.22s ease,
+			transform 0.2s ease;
+	}
+	.itees_tab_btn.active {
+		background: var(--c-maroon);
+		color: var(--c-gold-light);
+	}
+	.itees_tab_btn:active {
+		transform: scale(0.96);
+	}
+	.itees_list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: grid;
+		gap: 7px;
+	}
+	.itees_row {
+		display: grid;
+		grid-template-columns: 36px minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 10px;
+		padding: 9px 12px;
+		border-radius: 10px;
+		background: #faf6ef;
+		transition: transform 0.22s var(--motion-ease, ease), background-color 0.22s ease;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.itees_row {
+			animation: facRowSlide 0.35s var(--motion-ease, ease) both;
+			animation-delay: calc(var(--r, 0) * 35ms);
+		}
+		.itees_row:hover {
+			transform: translateX(4px);
+			background: #fff2d6;
+		}
+	}
+	.itees_rank {
+		font: 800 13px/1 var(--font-heading);
+		color: var(--c-maroon);
+		font-variant-numeric: tabular-nums;
+	}
+	.itees_name {
+		font-weight: 600;
+		font-size: 13.5px;
+		color: #1a1515;
+	}
+	.itees_score {
+		font: 700 13.5px/1 var(--font-heading);
+		color: var(--c-maroon);
+		font-variant-numeric: tabular-nums;
+	}
+
+	@media (max-width: 1000px) {
+		.fac_areas_grid,
+		.praise_grid,
+		.fac_credentials_grid,
+		.satisfaction_panel {
+			grid-template-columns: 1fr;
+		}
+	}
+	@media (max-width: 640px) {
+		.fac_areas_grid {
+			grid-template-columns: 1fr;
+		}
 	}
 	/* Teaching & Learning: Figma sections 622:558 through 622:876. */
 	.hero_title {
